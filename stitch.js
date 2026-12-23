@@ -27,7 +27,12 @@ export function validExtras(p) {
   )
     return false;
   if (p.floss) {
-    const { fabric, strands, allowance } = p.floss;
+    const { fabric, strands, allowance, margin } = p.floss;
+    if (
+      margin !== undefined &&
+      (!Number.isFinite(margin) || margin < 0 || margin > 100)
+    )
+      return false;
     if (
       !Number.isFinite(fabric) ||
       fabric < 1 ||
@@ -138,7 +143,7 @@ export function workstation(
     }
     const i = Number.isFinite(next) ? next : first;
     if (!Number.isFinite(i)) {
-      say("No unfinished stitches in this selection. Try All or Whole chart.");
+      say("No unfinished full crosses here. Try All, Whole chart or Special.");
       return;
     }
     setMode("Mark");

@@ -1,3 +1,5 @@
+import { inventory, stock, validateStock, restoreStock } from "./supplies.js";
+import { specialEditor, tally, validSpecial } from "./special.js";
 import { day, journal } from "./journal.js";
 import { workstation, validExtras, reviewGroups } from "./stitch.js";
 let practicing = false;
@@ -51,11 +53,21 @@ function save() {
     })
     .catch(() => alert("Save failed. Export a backup now and check storage."));
 }
-function download(list) {
+function download(list, all = false) {
+  const data = { grove: 1, list };
+  if (all)
+    try {
+      data.shared = [...stock()];
+    } catch {
+      alert(
+        "Shared stash unavailable. This backup will contain only projects.",
+      );
+    }
+
   let a = document.createElement("a");
   a.download = "bobbin-" + Date.now() + ".json";
   a.href = URL.createObjectURL(
-    new Blob([JSON.stringify({ grove: 1, list })], {
+    new Blob([JSON.stringify(data)], {
       type: "application/json",
     }),
   );
@@ -63,8 +75,7 @@ function download(list) {
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
 function stats(p) {
-  const n = Object.keys(p.cells).length,
-    d = Object.keys(p.done).length;
+  const { total: n, done: d } = tally(p);
   if (p.overlay) return d + " marked squares · Manual chart";
   return (
     d +
@@ -87,7 +98,7 @@ async function library() {
   window.scrollTo(0, 0);
   let list = await transaction("getAll");
   view.innerHTML =
-    '<article><div><small>Stitch journal</small><h1>Pick up a thread</h1><p>New here? Try the flowers first. No file needed.</p><div class=row><button class=primary id=sample>Try a sample</button><button id=start>＋ Import chart</button></div></div><img src=garden.png alt=""></article><details class=help><summary>Start here · How to stitch, install and back up</summary><ol><li>Choose <strong>Try a sample</strong> for a practice chart. Tap a thread name to highlight its symbols. Tap All to see every thread.</li><li>In Mark mode, tap a matching square when you finish a stitch. A tick means done. Tap it again or choose Undo to reverse a mark. Pinch to zoom and drag to move. Fit brings the whole chart back.</li><li>Return to Projects and choose Import chart for your own PDF or picture. Check the grid, then choose Create project. Edits save on this device.</li></ol><p><strong>Install</strong> on an iPad with Safari → Share → Add to Home Screen. On Android use Chrome → Menu → Install app or Add to Home screen. Open the installed app online first and wait for Ready offline before importing your chart.</p><p><strong>Keep a copy.</strong> Choose Back up all, then save the file somewhere safe. Restore backup adds copies of your projects. Devices do not sync automatically.</p></details><h2>My projects</h2><div id=cards></div><p class=row><button id=backup>Back up all</button><button id=load>Restore backup</button></p>';
+    '<article><div><small>Stitch journal</small><h1>Pick up a thread</h1><p>New here? Try the flowers first. No file needed.</p><div class=row><button class=primary id=sample>Try a sample</button><button id=start>＋ Import chart</button></div></div><img src=garden.png alt=""></article><details class=help><summary>Start here · How to stitch, install and back up</summary><ol><li>Choose <strong>Try a sample</strong> for a practice chart. Tap a thread name to highlight its symbols. Tap All to see every thread.</li><li>In Mark mode, tap a matching square when you finish a stitch. A tick means done. Tap it again or choose Undo to reverse a mark. Pinch to zoom and drag to move. Fit brings the whole chart back.</li><li>Return to Projects and choose Import chart for your own PDF or picture. Check the grid, then choose Create project. Edits save on this device.</li></ol><p><strong>Install</strong> on an iPad with Safari → Share → Add to Home Screen. On Android use Chrome → Menu → Install app or Add to Home screen. Open the installed app online first and wait for Ready offline before importing your chart.</p><p><strong>Keep a copy.</strong> Choose Back up all, then save the file somewhere safe. Restore backup adds copies of your projects. Devices do not sync automatically.</p></details><h2>My projects</h2><div id=cards></div><p class=row><button id=inventoryOpen>Shared stash</button><button id=backup>Back up all</button><button id=load>Restore backup</button></p>';
   $("start").onclick = () => $("files").click();
   $("sample").onclick = async () => {
     let img = new Image();
@@ -121,7 +132,14 @@ async function library() {
       }
     editor(p, true);
   };
-  $("backup").onclick = () => download(list);
+  $("inventoryOpen").onclick = () => {
+    try {
+      inventory(list);
+    } catch {
+      alert("Shared stash unavailable. Check device storage.");
+    }
+  };
+  $("backup").onclick = () => download(list, true);
   $("load").onclick = () => $("restore").click();
   if (!list.length)
     $("cards").innerText =
@@ -160,11 +178,14 @@ function dot(t) {
 }
 $("restore").onchange = async (e) => {
   try {
-    let { grove, list } = JSON.parse(await e.target.files[0].text());
+    let { grove, list, shared } = JSON.parse(await e.target.files[0].text());
     if (grove !== 1 || !Array.isArray(list)) throw Error();
+    if (shared !== undefined) validateStock(shared);
+    const names = new Set((await transaction("getAll")).map((x) => x.name));
     const nat = (n) => Number.isInteger(n) && n > 0 && n <= 10000;
     for (let p of list) {
       if (
+        !validSpecial(p) ||
         !validExtras(p) ||
         !nat(p.cols) ||
         !nat(p.rows) ||
@@ -189,9 +210,24 @@ $("restore").onchange = async (e) => {
         !Object.keys(p.done).every((k) => p.cells[k])
       )
         throw Error();
+      let label = p.name,
+        index = 1;
+      while (names.has(p.name)) p.name = label + " (restored " + index++ + ")";
+      names.add(p.name);
       p.id = crypto.randomUUID();
     }
-    for (let p of list) await transaction("put", p);
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("charts", "readwrite");
+      tx.oncomplete = resolve;
+      tx.onabort = () => reject(tx.error);
+      for (const item of list) tx.objectStore("charts").add(item);
+    });
+    if (shared?.length)
+      try {
+        restoreStock(shared);
+      } catch {
+        alert("Projects restored. The shared stash could not be imported.");
+      }
     library();
   } catch {
     alert("Cannot restore. Check your Bobbin Grove backup and free space.");
@@ -411,7 +447,7 @@ function editor(p, practice = false) {
   view.innerHTML =
     "<div class=row><h2 id=title>" +
     esc(p.name) +
-    '</h2><span id=note></span></div><div id=coach role=status hidden></div><div id=stats></div><nav id=threads aria-label="Filter by thread"></nav><div class=row><button id=edit>Edit thread</button><button id=new>＋ Thread</button><button id=fit>Fit</button><button id=minus>−</button><button id=plus>＋</button></div><div id=controls class=row></div><canvas id=board aria-label="Stitch chart"></canvas><nav id=modes></nav><div id=hint role=status></div><details><summary>Project details & backup</summary><div id=counts></div><p class=row><button id=export>Export chart</button><button id=rename>Rename</button><button id=delete>Delete</button></p></details><dialog id=dialog><h2>Thread key</h2><label>Name or floss code<input id=code maxlength=80></label><p><label>Thread color<input id=color type=color style="width:120px;padding:3px"></label></p><section id=group hidden><label>Reassign all these stitches<select id=target></select></label><p><button id=move>Move stitches</button></p></section><button id=cancel>Cancel</button> <button class=primary id=apply>Apply</button></dialog>';
+    '</h2><span id=note></span></div><div id=coach role=status hidden></div><div id=stats></div><div id=unmapped hidden></div><nav id=threads aria-label="Filter by thread"></nav><div class=row><button id=edit>Edit thread</button><button id=new>＋ Thread</button><button id=fit>Fit</button><button id=minus>−</button><button id=plus>＋</button></div><div id=controls class=row></div><canvas id=board aria-label="Stitch chart"></canvas><nav id=modes></nav><div id=hint role=status></div><details><summary>Project details & backup</summary><p id=typeTotals></p><div id=counts></div><p class=row><button id=export>Export chart</button><button id=share hidden>Share a copy</button><button id=rename>Rename</button><button id=delete>Delete</button></p></details><dialog id=dialog><h2>Thread key</h2><p>Compare the printed symbol with the thread key on your pattern. Enter the brand and number yourself.</p><label>Name or floss code<input id=code maxlength=80></label><p><label>Custom chart symbol (optional)<input id=symbol maxlength=8 placeholder="Use original symbol"></label></p><p><label>Thread color<input id=color type=color style="width:120px;padding:3px"></label></p><section id=group hidden><label>Reassign all these stitches<select id=target></select></label><p><button id=move>Move stitches</button></p></section><button id=cancel>Cancel</button> <button class=primary id=apply>Apply</button></dialog>';
   const a = $("board"),
     ctx = a.getContext("2d"),
     points = new Map(),
@@ -462,6 +498,19 @@ function editor(p, practice = false) {
     $("edit").hidden = $("new").hidden = true;
   }
   p.dates ??= {};
+  const special =
+    practice || p.overlay
+      ? null
+      : specialEditor(p, {
+          getThread: () => active,
+          update,
+          paint,
+          today: day,
+          remember(fn) {
+            history.push(fn);
+            if (history.length > 200) history.shift();
+          },
+        });
   if (!practice) journal(p, save);
   if (practice) {
     $("coach").hidden = false;
@@ -482,6 +531,11 @@ function editor(p, practice = false) {
   function palette() {
     coach();
     let pos = $("threads").scrollLeft;
+    const unknown = p.threads.filter((t) => /^Thread \d+$/.test(t.name)).length;
+    $("unmapped").hidden = practice || !!p.overlay || !unknown;
+    $("unmapped").textContent =
+      unknown +
+      " unmapped. Select a symbol, then Edit thread to enter its floss code.";
     $("threads").innerHTML =
       "<button>All</button>" +
       p.threads
@@ -489,7 +543,11 @@ function editor(p, practice = false) {
           (t) =>
             "<button>" +
             dot(t) +
-            (t.thumb ? '<img alt="" src="' + t.thumb + '">' : "") +
+            (t.symbol
+              ? esc(t.symbol) + " "
+              : t.thumb
+                ? '<img alt="" src="' + t.thumb + '">'
+                : "") +
             esc(t.name) +
             "</button>",
         )
@@ -498,6 +556,7 @@ function editor(p, practice = false) {
       b.classList.toggle("on", i === active);
       b.onclick = () => {
         desk?.reset();
+        special?.clear();
         active = i;
         palette();
         paint();
@@ -507,12 +566,14 @@ function editor(p, practice = false) {
     $("edit").disabled = !active;
   }
   function details(t) {
+    $("symbol").value = t?.symbol || "";
     $("code").value = t?.name || "";
     $("color").value = t?.color || "#bd5738";
     const keys = t
       ? Object.keys(p.cells).filter((k) => p.cells[k] === t.id)
       : [];
-    $("group").hidden = !keys.length || p.threads.length < 2;
+    const lines = t ? (p.special || []).filter((r) => r.thread === t.id) : [];
+    $("group").hidden = !(keys.length + lines.length) || p.threads.length < 2;
     $("target").replaceChildren(
       ...p.threads.filter((u) => u !== t).map((u) => new Option(u.name, u.id)),
     );
@@ -520,17 +581,22 @@ function editor(p, practice = false) {
       const dest = +$("target").value;
       if (
         !dest ||
-        !keys.length ||
+        !(keys.length + lines.length) ||
         !confirm(
           "Move " +
-            keys.length +
+            (keys.length + lines.length) +
             " stitches to " +
             p.threads[dest - 1].name +
             "? Completion marks stay in place.",
         )
       )
         return;
-      history.push(keys.map((k) => [k, t.id, p.done[k], null, p.dates[k]]));
+      const moved = lines.map((r) => p.special.indexOf(r));
+      history.push(() => {
+        for (const k of keys) p.cells[k] = t.id;
+        for (const i of moved) p.special[i].thread = t.id;
+      });
+      for (const r of lines) r.thread = dest;
       if (history.length > 200) history.shift();
       for (const k of keys) p.cells[k] = dest;
       active = dest;
@@ -545,6 +611,7 @@ function editor(p, practice = false) {
         p.threads.push(t);
       }
       t.name = $("code").value.trim() || "Thread " + t.id;
+      t.symbol = $("symbol").value.trim();
       t.color = $("color").value;
       active = t.id;
       $("dialog").close();
@@ -569,6 +636,34 @@ function editor(p, practice = false) {
     }
   };
   $("export").onclick = () => download([p]);
+  if (
+    navigator.canShare &&
+    navigator.share &&
+    navigator.canShare({
+      files: [new File(["{}"], "chart.json", { type: "application/json" })],
+    })
+  ) {
+    $("share").hidden = false;
+    $("share").onclick = async () => {
+      if (
+        !confirm(
+          "Share a private copy including chart data, progress and any scan images? Only share where you have permission.",
+        )
+      )
+        return;
+      const file = new File(
+        [JSON.stringify({ grove: 1, list: [p] })],
+        "bobbin-chart.json",
+        { type: "application/json" },
+      );
+      try {
+        await navigator.share({ files: [file] });
+      } catch (e) {
+        if (e.name !== "AbortError")
+          alert("Could not share. Choose Export chart to save a copy.");
+      }
+    };
+  }
   function update() {
     coach();
     desk?.refresh();
@@ -579,6 +674,14 @@ function editor(p, practice = false) {
       pair[1]++;
       if (p.done[k]) pair[0]++;
     }
+    for (const r of p.special || []) {
+      const pair = counts[r.thread - 1];
+      pair[1]++;
+      if (r.done) pair[0]++;
+    }
+    $("typeTotals").textContent = p.overlay
+      ? "Manual markers"
+      : tally(p).description;
     $("counts").innerHTML =
       p.cols +
       " columns × " +
@@ -638,7 +741,7 @@ function editor(p, practice = false) {
       if (size >= 9) {
         let done = p.done[key],
           img = images[id];
-        if (!done && img?.naturalWidth)
+        if (!done && !t.symbol && img?.naturalWidth)
           ctx.drawImage(
             img,
             u + 0.11 * size,
@@ -652,15 +755,16 @@ function editor(p, practice = false) {
           ctx.lineWidth = Math.max(1, size * 0.07);
           let symbol = done
             ? "✓"
-            : id === 1
-              ? "×"
-              : id === 2
-                ? "○"
-                : id === 3
-                  ? "+"
-                  : id === 4
-                    ? "◇"
-                    : String(id);
+            : t.symbol ||
+              (id === 1
+                ? "×"
+                : id === 2
+                  ? "○"
+                  : id === 3
+                    ? "+"
+                    : id === 4
+                      ? "◇"
+                      : String(id));
           ctx.strokeText(symbol, u + size / 2, v + size / 2, size * 0.9);
           ctx.fillText(symbol, u + size / 2, v + size / 2, size * 0.9);
         }
@@ -673,6 +777,7 @@ function editor(p, practice = false) {
     }
     if (size < 3) {
       for (let k in p.cells) cell(k, p.cells[k]);
+      special?.draw(ctx, tx, ty, size);
       desk?.outline(ctx, tx, ty, size);
       return;
     }
@@ -689,6 +794,7 @@ function editor(p, practice = false) {
       ctx.fillStyle = i % 10 ? "#34584b30" : "#173f3799";
       ctx.fillRect(tx, ty + size * i, p.cols * size, 1);
     }
+    special?.draw(ctx, tx, ty, size);
     desk?.outline(ctx, tx, ty, size);
   }
   function zoom(x, y, f, dx = 0, dy = 0) {
@@ -709,6 +815,8 @@ function editor(p, practice = false) {
     zoom(e.offsetX, e.offsetY, Math.exp(-0.002 * e.deltaY));
   };
   function change(x, y) {
+    if (mode === "Special")
+      return special.tap((x - tx) / size, (y - ty) / size, size);
     x = Math.floor((x - tx) / size);
     y = Math.floor((y - ty) / size);
     if (x < 0 || y < 0 || x >= p.cols || y >= p.rows) return;
@@ -804,25 +912,30 @@ function editor(p, practice = false) {
     tap = null;
   };
   function modes() {
+    special?.show(mode === "Special");
     $("modes").replaceChildren();
     for (let name of practice || p.overlay
       ? ["Mark", "Undo"]
-      : ["Mark", "Undo", "Run", "Fix"]) {
+      : ["Mark", "Undo", "Run", "Fix", "Special"]) {
       let b = document.createElement("button");
       b.textContent = name;
       b.classList.toggle("on", mode === name);
       $("modes").append(b);
       b.onclick = () => {
         if (name === "Undo") {
-          for (let [k, id, d, flag, date] of history.pop() || []) {
-            if (flag) p.review[k] = flag;
-            if (date) p.dates[k] = date;
-            else delete p.dates[k];
-            if (id) p.cells[k] = id;
-            else delete p.cells[k];
-            if (d) p.done[k] = true;
-            else delete p.done[k];
-          }
+          special?.clear();
+          const entry = history.pop();
+          if (typeof entry === "function") entry();
+          else
+            for (let [k, id, d, flag, date] of entry || []) {
+              if (flag) p.review[k] = flag;
+              if (date) p.dates[k] = date;
+              else delete p.dates[k];
+              if (id) p.cells[k] = id;
+              else delete p.cells[k];
+              if (d) p.done[k] = true;
+              else delete p.done[k];
+            }
           update();
         } else {
           mode = name;
@@ -831,11 +944,13 @@ function editor(p, practice = false) {
       };
     }
     $("hint").textContent =
-      mode === "Fix"
-        ? "Tap to replace with the selected thread. All clears the cell."
-        : mode === "Run"
-          ? "Tap to finish a horizontal run of matching stitches."
-          : "Tap a square to mark or unmark it. Drag to move. Pinch to zoom.";
+      mode === "Special"
+        ? "Use the special stitch menu above the chart."
+        : mode === "Fix"
+          ? "Tap to replace with the selected thread. All clears the cell."
+          : mode === "Run"
+            ? "Tap to finish a horizontal run of matching stitches."
+            : "Tap a square to mark or unmark it. Drag to move. Pinch to zoom.";
   }
   for (let t of p.threads)
     if (t.thumb) {
