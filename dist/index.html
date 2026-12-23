@@ -333,6 +333,57 @@
     #logbook button {
       padding: 8px;
     }
+    #unmapped {
+      color: #793a18;
+      font-size: 14px;
+      padding: 5px 0;
+    }
+    #specialControls {
+      background: #e6ebd7;
+      padding: 10px;
+      border-radius: 12px;
+      font-size: 14px;
+    }
+    #specialControls label,
+    #specialControls select {
+      width: 100%;
+    }
+    #specialControls p {
+      margin: 6px 0;
+    }
+    #feedback {
+      font-weight: bold;
+    }
+    #hits button {
+      display: block;
+      margin: 8px 0;
+    }
+    .projectChoice {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .projectChoice input {
+      width: 22px;
+    }
+    #printable {
+      display: none;
+    }
+    @media print {
+      body:has(#printable) > :not(#printable) {
+        display: none;
+      }
+      #printable {
+        display: block;
+        font-size: 15pt;
+        white-space: pre-line;
+      }
+      #printable canvas {
+        max-height: 55vh;
+        max-width: 100%;
+      }
+    }
+    #modes{flex-wrap:wrap} #modes button{flex:1;padding:8px 5px} #specialControls select{font-size:16px} #typeTotals{line-height:1.8} #stockCode{max-width:200px}
   </style>
   <header>
     <div class="row">

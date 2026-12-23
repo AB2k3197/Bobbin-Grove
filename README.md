@@ -39,6 +39,14 @@ WebKit 26.5 in the iPad Pro profile initially gave an internal navigation error 
 
 Next stitch walks unfinished cells in row order and honors thread and working-area filters. Park a location per thread, increase contrast, review unusual matches or switch to manual markers when setting up a tricky scan. The journal adds per-project skein counts, a downloadable estimated shopping list, local dated marks, session pace, a finish forecast and PNG progress export. See [instructions and estimate assumptions](dist/guide.txt).
 
-Existing version 1 JSON backups remain supported. No account or remote database is required. Use the same host each time. Backup transfer does not synchronize edits. Full crosses only. Automatic floss-key extraction, specialist chart formats, backstitch and advanced vector editing are outside this release.
+Existing version 1 JSON backups remain supported. No account or remote database is required. Use the same host each time. Backup transfer does not synchronize edits. Automatic floss-key extraction, automatic special-stitch recognition, specialist chart formats and advanced vector editing are outside this release.
 
 Run `python extras.py` for review, working areas, contrast, pins, journal, downloads and manual marker tests. The test uses the same environment overrides as usability.py. Run `node estimates.mjs` for estimate and version 1 compatibility checks.
+
+## Manual detail release
+
+Half crosses and quarters use corner or center coordinates. Backstitch connects intersections. Knots sit at cell centers. The independent detail layer supports overlapping positions, separate completion and undo. Only full crosses are inferred on import. Use the original key to enter floss codes and chart symbols. The [guide](dist/guide.txt) describes stitch counts, fabric size, the shared stash, print reports and private file transfer.
+
+The additive version 1 JSON format accepts older full-cross backups. New backups can include special stitch records and dated completion. Restore into the latest release to preserve these additions. All-project backups can include shared stock. Existing stock wins on matching codes and projects restore as independent copies.
+
+Run `python details.py` to exercise the old schema, manual legend edits, four detail types, duplicate segment prevention, restore conflicts and shared inventory in both engines. Run `node estimates.mjs` for geometry validation and shopping calculations.

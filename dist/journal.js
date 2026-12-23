@@ -1,3 +1,5 @@
+import { requirements } from "./supplies.js";
+import { drawSpecial, tally } from "./special.js";
 // Thread estimates are project-local. Never guess a brand code from a symbol.
 const $ = (id) => document.getElementById(id);
 export function day(date = new Date()) {
@@ -55,15 +57,15 @@ export function journal(p, save) {
   p.dates ??= {};
   p.kinds ??= {};
   const start = performance.now(),
-    baseline = Object.keys(p.done).length;
+    baseline = tally(p).done;
   const modal = document.createElement("dialog");
   modal.id = "logbook";
   modal.innerHTML = `<div class=row><h2>Project journal</h2><button id=closeLog>Close</button></div>
  <nav><button id=activityBtn>Activity</button><button id=stashBtn>Thread stash</button><button id=previewBtn>Preview</button></nav>
- <section id=activity><h3 id=today></h3><p id=session></p><p id=forecast></p><h3>Daily progress</h3><div id=calendar></div><p>Counts show stitches still marked complete, by local date. Removing a mark removes it from its original day.</p></section>
+ <section id=activity><h3 id=today></h3><p id=session></p><p id=forecast></p><p id=typeReport></p><button id=printReport>Print progress report</button><h3>Daily progress</h3><div id=calendar></div><p>Counts show stitches still marked complete, by local date. Removing a mark removes it from its original day.</p></section>
  <section id=stash><h3>Floss for this project</h3><p>Enter the skeins set aside here. Use decimals for part skeins. Edit thread on the chart to set the correct floss codes.</p>
- <div class=grid2><label>Stitches per inch<input type=number id=fabric min=1 max=100 step=any></label><label>Strands<input type=number id=strands min=1 max=6></label><label>Extra allowance %<input type=number id=allowance min=0 max=300></label></div>
- <p>Estimate for the whole chart using 8 m six-strand skeins. Counts each square as a full cross with two widths of return travel. Actual use varies. Each symbol is budgeted separately.</p>
+ <div class=grid2><label>Stitches per inch<input type=number id=fabric min=1 max=100 step=any></label><label>Strands<input type=number id=strands min=1 max=6></label><label>Extra allowance %<input type=number id=allowance min=0 max=300></label><label>Border per side (in)<input type=number id=margin min=0 max=100 step=any></label></div><p id=sizing></p>
+ <p>Estimate for the whole chart using 8 m six-strand skeins. Allows two widths of return travel for full crosses, one for partials, twice the line length for backstitch and five widths per knot. Check against the pattern key. Actual use varies. Each symbol is budgeted separately.</p>
  <div id=supplies></div><h3>Shopping list</h3><div id=list></div><p><button id=buy>Save list as text</button></p></section>
  <section id=picture><p>Completed squares in the thread colors you assigned. Blank areas are unfinished or empty.</p><canvas id=pictureCanvas></canvas><button id=pictureExport>Save progress PNG</button></section>`;
   $("journal").after(modal);
@@ -80,14 +82,51 @@ export function journal(p, save) {
   }
   function activity() {
     tab("activity");
+    $("typeReport").textContent = p.overlay
+      ? "Manual markers"
+      : tally(p).description;
+    $("printReport").onclick = () => {
+      const report = document.createElement("section");
+      report.id = "printable";
+      report.innerText =
+        p.name +
+        "\n" +
+        new Date().toLocaleDateString() +
+        "\n" +
+        [$("today"), $("typeReport"), $("forecast"), $("calendar")]
+          .map((n) => n.innerText)
+          .join("\n");
+      if (!p.overlay) {
+        preview();
+        const img = document.createElement("canvas"),
+          src = $("pictureCanvas");
+        img.width = src.width;
+        img.height = src.height;
+        img.getContext("2d").drawImage(src, 0, 0);
+        report.append(img);
+        tab("activity");
+      }
+      modal.close();
+      document.body.append(report);
+      window.onafterprint = () => {
+        report.remove();
+        window.onafterprint = null;
+      };
+      window.print();
+    };
     const dates = {},
-      count = Object.keys(p.done).length;
+      count = tally(p).done;
     let unknown = 0;
     for (const k in p.done) {
       let d = p.dates[k];
       if (!d) unknown++;
       else dates[d] = (dates[d] || 0) + 1;
     }
+    for (const r of p.special || [])
+      if (r.done) {
+        if (!r.date) unknown++;
+        else dates[r.date] = (dates[r.date] || 0) + 1;
+      }
     const minutes = (performance.now() - start) / 60000,
       n = count - baseline;
     $("today").textContent = (dates[day()] || 0) + " stitched today";
@@ -104,7 +143,7 @@ export function journal(p, save) {
         : "Pace appears after one minute and a new stitch.");
     $("forecast").textContent = p.overlay
       ? "No finish estimate for manual markers."
-      : forecast(dates, Object.keys(p.cells).length - count);
+      : forecast(dates, tally(p).total - count);
     $("calendar").innerText =
       [
         ...Object.keys(dates)
@@ -133,6 +172,7 @@ export function journal(p, save) {
         Math.max(1, Math.ceil(s) - Number(s > 8)),
       );
     }
+    drawSpecial(p, ctx, 0, 0, s, 0, true);
     $("pictureExport").onclick = () =>
       c.toBlob((blob) => {
         if (blob) download(blob, "bobbin-progress.png");
@@ -141,19 +181,25 @@ export function journal(p, save) {
   function supplies() {
     tab("stash");
     const settings = (p.floss ??= { fabric: 14, strands: 2, allowance: 20 });
+    settings.margin ??= 3;
     const counts = p.threads.map(() => 0);
     for (let id of Object.values(p.cells)) counts[id - 1]++;
+    for (const r of p.special || []) counts[r.thread - 1]++;
     function refresh() {
+      const demand = requirements(p, settings);
+      const measure = (n) =>
+        (n / settings.fabric + 2 * settings.margin).toFixed(2);
+      $("sizing").textContent =
+        "Cut size including borders · " +
+        measure(p.cols) +
+        " × " +
+        measure(p.rows) +
+        " inches";
       let items = [];
       for (let t of p.threads) {
         let n = counts[t.id - 1];
         if (!n) continue;
-        let needed = metres(
-          n,
-          settings.fabric,
-          settings.strands,
-          settings.allowance,
-        );
+        let needed = demand[t.id - 1] * 8;
         let missing = Math.ceil(needed / 8 - (t.owned || 0));
         $("need" + t.id).textContent =
           n + " stitches · ~" + needed.toFixed(2) + " m";
@@ -188,7 +234,7 @@ export function journal(p, save) {
       };
       input.onchange = () => (input.value = object[key] ?? 0);
     }
-    for (let key of ["fabric", "strands", "allowance"])
+    for (let key of ["fabric", "strands", "allowance", "margin"])
       bind($(key), settings, key);
     $("supplies").replaceChildren();
     for (let t of p.threads) {
