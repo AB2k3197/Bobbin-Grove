@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><meta name="theme-color" content="#173f37" /><title>Bobbin Grove</title
+  ><link rel="manifest" href="manifest.webmanifest" /><link
+    rel="apple-touch-icon"
+    href="192.png"
+  />
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: auto;
+      background: #faf8ef;
+      color: #173f37;
+      font: 16px/1.45 system-ui;
+      max-width: 1080px;
+    }
+    header,
+    nav,
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    header {
+      justify-content: space-between;
+      padding: 14px 4%;
+      border-bottom: 1px solid #deded1;
+    }
+    b,
+    h1,
+    h2 {
+      font-family: Georgia, serif;
+      font-weight: 500;
+      letter-spacing: -0.03em;
+    }
+    b {
+      font-size: 23px;
+    }
+    h1 {
+      font-size: clamp(36px, 6vw, 64px);
+      margin: 10px 0;
+      line-height: 1.1;
+    }
+    h2 {
+      font-size: 29px;
+      margin: 18px 0 10px;
+    }
+    main {
+      padding: 3% 4%;
+    }
+    button,
+    input,
+    select,
+    .button {
+      background: white;
+      color: inherit;
+      border: 1px solid #d4dbcd;
+      border-radius: 14px;
+      padding: 10px 13px;
+      min-height: 46px;
+      font: inherit;
+      max-width: 100%;
+      cursor: pointer;
+    }
+    button,
+    .button {
+      font-size: 14px;
+      font-weight: 600;
+    }
+    button:hover,
+    .button:hover {
+      border-color: #ad5536;
+    }
+    .on,
+    .primary {
+      background: #173f37;
+      color: white;
+    }
+    article {
+      border-radius: 26px;
+      padding: 6%;
+      background: #e6ebd7;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+    article img {
+      width: 34%;
+      image-rendering: pixelated;
+    }
+    small {
+      font: bold 11px system-ui;
+      letter-spacing: 2px;
+      color: #995438;
+      text-transform: uppercase;
+    }
+    p {
+      max-width: 48ch;
+    }
+    #cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr));
+      gap: 12px;
+    }
+    .card {
+      text-align: left;
+      padding: 20px;
+      font-size: 18px;
+      overflow-wrap: anywhere;
+    }
+    progress {
+      display: block;
+      width: 100%;
+      accent-color: #bd5938;
+      height: 12px;
+    }
+    footer {
+      padding: 24px 4%;
+      font-size: 14px;
+    }
+    a {
+      color: inherit;
+    }
+    canvas {
+      display: block;
+      max-width: 100%;
+      background: white;
+      border-radius: 14px;
+      margin: 10px auto;
+    }
+    #board {
+      width: 100%;
+      height: 49vh;
+      height: 49dvh;
+      touch-action: none;
+    }
+    nav {
+      overflow: auto;
+      flex-wrap: nowrap;
+      padding: 5px 0;
+    }
+    nav > * {
+      flex: none;
+    }
+    i {
+      display: inline-block;
+      border-radius: 50%;
+      width: 15px;
+      height: 15px;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+    label {
+      display: inline-grid;
+      gap: 4px;
+      font-size: 14px;
+    }
+    #fields {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    input {
+      min-width: 0;
+      width: 100%;
+    }
+    #fields label {
+      min-width: 0;
+    }
+    #preview {
+      max-height: 38vh;
+    }
+    #note {
+      font-size: 13px;
+    }
+    #title {
+      overflow-wrap: anywhere;
+      margin: 0;
+      font-size: 23px;
+    }
+    #board,
+    nav {
+      user-select: none;
+    }
+    summary {
+      padding: 10px;
+      cursor: pointer;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    @media (max-width: 560px) {
+      article {
+        position: relative;
+        display: block;
+      }
+      article img {
+        position: absolute;
+        width: 110px;
+        right: -9px;
+        top: 0;
+      }
+      article h1 {
+        max-width: 65%;
+      }
+      article p {
+        margin-top: 24px;
+      }
+      button,
+      .button {
+        padding: 10px;
+      }
+      #fields {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+    nav button img {
+      width: 25px;
+      height: 25px;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+    #threads button {
+      padding: 7px 10px;
+    }
+    #fields input {
+      padding: 8px;
+    }
+    dialog {
+      border: 1px solid #ddd;
+      border-radius: 22px;
+      color: inherit;
+    }
+    dialog::backdrop {
+      background: #14302b88;
+    }
+    #coach,
+    .help[open] {
+      padding: 12px 16px;
+      background: #e6ebd7;
+      border-radius: 14px;
+      margin: 8px 0;
+    }
+    .help summary {
+      font-weight: 600;
+    }
+    .help li {
+      margin: 9px 0;
+    }
+    #board.practice {
+      height: min(40dvh, 92vw);
+    }
+    #modes button,
+    #plus,
+    #minus,
+    #fit {
+      min-width: 46px;
+    }
+    #modes button:nth-child(2) {
+      border-color: #995438;
+      color: #803d23;
+    }
+    #placement input {
+      width: 120px;
+    }
+    #placement label {
+      font-size: 12px;
+    }
+    #fields label {
+      font-size: 13px;
+    }
+  </style>
+  <header>
+    <div class="row">
+      <img width="38" src="192.png" alt="" /><b>Bobbin Grove</b>
+    </div>
+    <button id="home">Projects</button>
+  </header>
+  <main id="view"></main>
+  <footer>
+    <span id="offline">Checking offline files…</span> ·
+    <a href="start.txt">Start here</a> ·
+    <a href="guide.txt">Guide & installation</a> · <a href="LICENSE">MIT</a> ·
+    <a href="source.zip" download>Source code</a>
+  </footer>
+  <input
+    hidden
+    id="files"
+    type="file"
+    multiple
+    accept="image/*,application/pdf"
+  /><input hidden id="restore" type="file" accept=".json" />
+  <script type="module" src="app.js"></script>
+</html>
