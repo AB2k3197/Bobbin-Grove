@@ -1,0 +1,222 @@
+import {detect,read,raster} from './scan.js'
+const $=id=>document.getElementById(id),view=$('view'),esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
+let db,project,watch,revision=0
+if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>$('offline').textContent='Ready offline').catch(()=>$('offline').textContent='Offline setup failed')
+let req=indexedDB.open('grove',1)
+req.onupgradeneeded=()=>req.result.createObjectStore('charts',{keyPath:'id'})
+req.onsuccess=()=>{db=req.result;library()}
+req.onerror=()=>view.innerText='Storage unavailable. Enable website storage to start.'
+function transaction(action,arg){
+ return new Promise((resolve,reject)=>{
+ let tx=db.transaction('charts','readwrite'),r=tx.objectStore('charts')[action](arg)
+ tx.oncomplete=()=>resolve(r.result);tx.onabort=()=>reject(tx.error)
+ })
+}
+function save(){
+ let n=++revision
+ if($('note'))$('note').textContent='Saving…'
+ project.updated=Date.now()
+ transaction('put',project).then(()=>{if(n===revision&&$('note'))$('note').textContent='Saved on this device'}).catch(()=>alert('Save failed. Export a backup now and check storage.'))
+}
+function download(list){
+ let a=document.createElement('a');a.download='bobbin-'+Date.now()+'.json';a.href=URL.createObjectURL(new Blob([JSON.stringify({grove:1,list})],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+function stats(p){
+ const n=Object.keys(p.cells).length,d=Object.keys(p.done).length
+ return d+' / '+n+' stitched · '+Math.round(d*100/(n||1))+'%<progress max="'+(n||1)+'" value="'+d+'"></progress>'
+}
+$('home').onclick=library
+async function library(){
+ watch?.disconnect();project=null
+ let list=await transaction('getAll')
+ view.innerHTML='<article><div><small>Stitch journal</small><h1>Pick up a thread</h1><p>Bring a chart to life, one stitch at a time. Your patterns stay on this device.</p><div class=row><button class=primary id=start>＋ Import chart</button><button id=sample>Try a pattern</button></div></div><img src=garden.png alt=""></article><h2>My projects</h2><div id=cards></div><p class=row><button id=backup>Back up all</button><button id=load>Restore backup</button></p>'
+ $('start').onclick=()=>$('files').click()
+ $('sample').onclick=async()=>{let img=new Image;img.src='garden.png';await img.decode();let c=document.createElement('canvas').getContext('2d');c.canvas.width=c.canvas.height=600;c.drawImage(img,0,0);let p=fresh('Marigold window');p.cols=p.rows=15
+ let colors={}
+ for(let y=0;y<15;y++)for(let x=0;x<15;x++){
+ let color='#'+Array.from(c.getImageData(8+x*40,20+y*40,1,1).data.slice(0,3)).map(v=>v.toString(16).padStart(2,'0')).join('')
+ if(color==='#e6ebd7')continue
+ if(!colors[color])colors[color]=p.threads.push({id:p.threads.length+1,name:['Poppy','Marigold','Honey','Spruce','Clay'][p.threads.length],color})
+ p.cells[x+','+y]=colors[color]
+ }editor(p)}
+ $('backup').onclick=()=>download(list);$('load').onclick=()=>$('restore').click()
+ if(!list.length)$('cards').innerText='Start with a PDF, an image or our flower sampler.'
+ for(let p of list.sort((a,b)=>b.updated-a.updated)){
+ let b=document.createElement('button');b.className='card';b.innerHTML='<small>'+p.cols+' × '+p.rows+'</small><br>'+esc(p.name)+'<p>'+stats(p)+'</p>'+p.threads.slice(0,9).map(dot).join('');b.onclick=()=>editor(p);$('cards').append(b)
+ }
+}
+function fresh(name){return {id:crypto.randomUUID(),name,cells:{},done:{},threads:[],cols:0,rows:0}}
+function dot(t){return '<i style="background:'+t.color+'"></i>'}
+$('restore').onchange=async e=>{
+ try{let {grove,list}=JSON.parse(await e.target.files[0].text())
+ if(grove!==1||!Array.isArray(list))throw Error()
+ const nat=n=>Number.isInteger(n)&&n>0&&n<=10000
+ for(let p of list){
+ if(!nat(p.cols)||!nat(p.rows)||typeof p.name!=='string'||!Array.isArray(p.threads)||!p.threads.every((t,i)=>t.id===i+1&&typeof t.name==='string'&&/^#[a-f0-9]{6}$/i.test(t.color)&&(!t.thumb||/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(t.thumb)))||!Object.entries(p.cells).every(([k,v])=>/^\d+,\d+$/.test(k)&&+k.split(',')[0]<p.cols&&+k.split(',')[1]<p.rows&&nat(v)&&v<=p.threads.length)||!Object.keys(p.done).every(k=>p.cells[k]))throw Error()
+ p.id=crypto.randomUUID()
+ }
+ for(let p of list)await transaction('put',p)
+ library()
+ }catch{alert('Cannot restore. Check your Bobbin Grove backup and free space.')}finally{e.target.value=''}
+}
+$('files').onchange=async e=>{
+ let files=Array.from(e.target.files);e.target.value=''
+ if(!files.length)return
+ let pages=[];view.innerText='Reading locally…';$('home').disabled=true
+ try{for(let f of files)await raster(f,async c=>{
+ pages.push({src:c.canvas.toDataURL(),grid:detect(c)});c.canvas.width=1
+ view.innerText='Read '+pages.length+' pages…';await new Promise(r=>setTimeout(r,10))
+ })
+ let offset=0;for(let page of pages){page.grid.y=offset;offset+=page.grid.rows}
+ setup(pages,files[0].name.replace(/\.[^.]+$/,''))
+ }catch(err){alert('Import failed. '+err.message);library()}finally{$('home').disabled=false}
+}
+function setup(pages,name){
+ view.innerHTML='<small>Chart setup</small><h2>Check the grid</h2><input aria-label="Project name" id=name value="'+esc(name)+'"><p class=row><select aria-label="Page" id=page>'+pages.map((_,i)=>'<option value="'+i+'">Page '+(i+1)+'</option>').join('')+'</select><button id=skip></button><button id=stack>Stack included</button></p><canvas id=preview></canvas><div id=fields></div><p>Match the teal grid to the chart using pixel edges. X and Y are stitch offsets from the top left. For a two-column overlap, set page 2 X to page 1 width minus two and Y to 0.</p><button class=primary id=build>Create project</button>'
+ let page,c,token=0
+ async function load(){
+ let n=++token;page=pages[+$('page').value];let img=new Image;img.src=page.src;await img.decode();if(n!==token)return
+ c=document.createElement('canvas').getContext('2d');c.canvas.width=img.width;c.canvas.height=img.height;c.drawImage(img,0,0)
+ $('skip').textContent=page.skip?'Include page':'Exclude page'
+ $('fields').replaceChildren()
+ for(let [k,v] of Object.entries(page.grid)){
+ let l=document.createElement('label');l.textContent=({x:'X offset',y:'Y offset',cols:'Columns'})[k]||k[0].toUpperCase()+k.slice(1)
+ let input=document.createElement('input');input.type='number';input.min=0;input.value=v;input.oninput=()=>{page.grid[k]=+input.value;draw()};l.append(input);$('fields').append(l)
+ }draw()
+ }
+ function draw(){
+ let a=$('preview'),ctx=a.getContext('2d'),{left,right,top,bottom,cols,rows}=page.grid
+ a.width=c.canvas.width;a.height=c.canvas.height;ctx.drawImage(c.canvas,0,0);ctx.fillStyle='#00d9bf99';let s=Math.max(1,a.width/600)
+ for(let i=0;i<=Math.min(cols,1000);i++)ctx.fillRect(left+(right-left)*i/cols,top,s,bottom-top)
+ for(let i=0;i<=Math.min(rows,1000);i++)ctx.fillRect(left,top+(bottom-top)*i/rows,right-left,s)
+ a.style.opacity=page.skip?.3:1
+ }
+ $('page').onchange=load;$('skip').onclick=()=>{page.skip=!page.skip;load()}
+ $('stack').onclick=()=>{let y=0;for(let p of pages)if(!p.skip){p.grid.x=0;p.grid.y=y;y+=p.grid.rows}load()}
+ load()
+ $('build').onclick=async()=>{
+ let p=fresh($('name').value.trim()||'Untitled chart')
+ $('build').disabled=$('home').disabled=true
+ try{for(let [i,a] of pages.entries()){
+ if(a.skip)continue
+ let img=new Image;img.src=a.src;await img.decode()
+ let g=a.grid,{left,right,top,bottom,cols,rows,x,y}=g
+ if(!Object.values(g).every(v=>Number.isInteger(v)&&v>=0)||right>img.width||bottom>img.height||!cols||!rows||right-left<cols*3||bottom-top<rows*3||cols+x>10000||rows+y>10000)throw Error('Check dimensions on page '+(i+1))
+ let ctx=document.createElement('canvas').getContext('2d');ctx.canvas.width=img.width;ctx.canvas.height=img.height;ctx.drawImage(img,0,0)
+ read(ctx,g,p.threads,p.cells);ctx.canvas.width=1;p.cols=Math.max(x+cols,p.cols);p.rows=Math.max(y+rows,p.rows)
+ }
+ if(!p.cols)throw Error('Include at least one page.')
+ p.threads=p.threads.map(({id,name,color,thumb})=>({id,name,color,thumb}))
+ editor(p)
+ }catch(err){alert(err.message);$('build').disabled=false}finally{$('home').disabled=false}
+ }
+}
+function editor(p){
+ project=p
+ view.innerHTML='<div class=row><h2 id=title>'+esc(p.name)+'</h2><span id=note></span></div><div id=stats></div><nav id=threads aria-label="Filter by thread"></nav><div class=row><button id=edit>Edit thread</button><button id=new>＋ Thread</button><button id=fit>Fit</button><button id=minus>−</button><button id=plus>＋</button></div><canvas id=board aria-label="Stitch chart"></canvas><nav id=modes></nav><div id=hint></div><details><summary>Project details & backup</summary><div id=counts></div><p class=row><button id=export>Export chart</button><button id=rename>Rename</button><button id=delete>Delete</button></p></details><dialog id=dialog><h2>Thread key</h2><label>Name or floss code<input id=code maxlength=80></label><p><label>Thread color<input id=color type=color style="width:120px;padding:3px"></label></p><button id=cancel>Cancel</button> <button class=primary id=apply>Apply</button></dialog>'
+ const a=$('board'),ctx=a.getContext('2d'),points=new Map(),history=[]
+ let active=0,mode='Mark',size,tx,ty,w,h,tap,images={}
+ function palette(){
+ let pos=$('threads').scrollLeft
+ $('threads').innerHTML='<button>All</button>'+p.threads.map(t=>'<button>'+dot(t)+esc(t.name)+'</button>').join('')
+ Array.from($('threads').children).forEach((b,i)=>{b.classList.toggle('on',i===active);b.onclick=()=>{active=i;palette();paint()}})
+ $('threads').scrollLeft=pos;$('edit').disabled=!active
+ }
+ function details(t){
+ $('code').value=t?.name||'';$('color').value=t?.color||'#bd5738';$('dialog').showModal()
+ $('apply').onclick=()=>{
+ if(!t){t={id:p.threads.length+1};p.threads.push(t)}
+ t.name=$('code').value.trim()||'Thread '+t.id;t.color=$('color').value;active=t.id;$('dialog').close();palette();update()
+ }
+ }
+ $('cancel').onclick=()=>$('dialog').close();$('edit').onclick=()=>details(p.threads[active-1]);$('new').onclick=()=>details()
+ $('delete').onclick=async()=>{if(confirm('Permanently delete this local project?')){await transaction('delete',p.id);library()}}
+ $('rename').onclick=()=>{let name=prompt('Project name',p.name);if(name?.trim()){$('title').textContent=p.name=name;save()}}
+ $('export').onclick=()=>download([p])
+ function update(){
+ $('stats').innerHTML=stats(p)
+ let counts=p.threads.map(()=>[0,0])
+ for(let k in p.cells){let pair=counts[p.cells[k]-1];pair[1]++;if(p.done[k])pair[0]++}
+ $('counts').innerHTML=p.cols+' columns × '+p.rows+' rows'+p.threads.map((t,i)=>'<div>'+dot(t)+esc(t.name)+' · '+counts[i].join(' / ')+'</div>').join('')
+ save();paint()
+ }
+ function fit(){
+ w=a.clientWidth;h=a.clientHeight;let d=Math.min(devicePixelRatio,2);a.width=w*d;a.height=h*d;ctx.setTransform(d,0,0,d,0,0)
+ size=Math.min((w-24)/p.cols,(h-24)/p.rows,68);tx=(w-size*p.cols)/2;ty=(h-size*p.rows)/2;paint()
+ }
+ function paint(){
+ if(!w)return
+ ctx.clearRect(0,0,w,h)
+ ctx.font='bold '+size*.56+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle'
+ let x0=Math.max(0,Math.floor(-tx/size)),y0=Math.max(0,Math.floor(-ty/size)),x1=Math.min(p.cols,Math.ceil((w-tx)/size)),y1=Math.min(p.rows,Math.ceil((h-ty)/size))
+ function cell(key,id){
+ let [x,y]=key.split(',').map(Number),u=tx+x*size,v=ty+y*size,t=p.threads[id-1]
+ if(!t)return
+ ctx.globalAlpha=active&&active!==id?.15:1
+ ctx.fillStyle=t.color;ctx.fillRect(u,v,Math.max(1,size),Math.max(1,size))
+ if(size>=9){
+ let done=p.done[key],img=images[id]
+ if(!done&&img?.naturalWidth)ctx.drawImage(img,u+.11*size,v+.11*size,.78*size,.78*size)
+ else{ctx.fillStyle='white';ctx.strokeStyle='#173f37';ctx.lineWidth=Math.max(1,size*.07)
+ let symbol=done?'✓':id===1?'×':id===2?'○':id===3?'+':id===4?'◇':String(id)
+ ctx.strokeText(symbol,u+size/2,v+size/2,size*.9);ctx.fillText(symbol,u+size/2,v+size/2,size*.9)}
+ }
+ if(p.done[key]){ctx.fillStyle='#14302b66';ctx.fillRect(u,v,size,size)}
+ ctx.globalAlpha=1
+ }
+ if(size<3){for(let k in p.cells)cell(k,p.cells[k]);return}
+ for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){let key=x+','+y;cell(key,p.cells[key])}
+ for(let i=x0;i<=x1;i++){ctx.fillStyle=i%10?'#34584b30':'#173f3799';ctx.fillRect(tx+size*i,ty,1,p.rows*size)}
+ for(let i=y0;i<=y1;i++){ctx.fillStyle=i%10?'#34584b30':'#173f3799';ctx.fillRect(tx,ty+size*i,p.cols*size,1)}
+ }
+ function zoom(x,y,f){
+ let s=Math.min(140,Math.max(Math.min(w/p.cols,h/p.rows)*.5,size*f))
+ tx=x-(x-tx)*s/size;ty=y-(y-ty)*s/size;size=s;paint()
+ }
+ $('plus').onclick=()=>zoom(w/2,h/2,1.5);$('minus').onclick=()=>zoom(w/2,h/2,.67);$('fit').onclick=fit
+ a.onwheel=e=>{e.preventDefault();zoom(e.offsetX,e.offsetY,Math.exp(-.002*e.deltaY))}
+ function change(x,y){
+ x=Math.floor((x-tx)/size);y=Math.floor((y-ty)/size)
+ if(x<0||y<0||x>=p.cols||y>=p.rows)return
+ if(size<10){$('hint').textContent='Zoom in to mark accurately.';return}
+ let k=x+','+y,id=p.cells[k],group=[]
+ function set(key,next,done){
+ group.push([key,p.cells[key],p.done[key]])
+ if(next)p.cells[key]=next;else delete p.cells[key]
+ if(done)p.done[key]=true;else delete p.done[key]
+ }
+ if(mode==='Fix')set(k,active,false)
+ else if(id&&(!active||active===id)){
+ if(mode==='Run'){
+ let l=x;while(p.cells[(l-1)+','+y]===id)l--
+ while(p.cells[l+','+y]===id)set((l++)+','+y,id,true)
+ }else set(k,id,!p.done[k])
+ }
+ if(group.length){history.push(group);if(history.length>200)history.shift();update();$('hint').textContent='Row '+(y+1)+' · Column '+(x+1)+' · '+(p.threads[p.cells[k]-1]?.name||'Blank')}
+ }
+ a.onpointerdown=e=>{a.setPointerCapture(e.pointerId);let pt=[e.offsetX,e.offsetY];points.set(e.pointerId,pt);tap=points.size===1?pt:null}
+ const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
+ a.onpointermove=e=>{
+ let old=points.get(e.pointerId);if(!old)return
+ let pt=[e.offsetX,e.offsetY];if(tap&&dist(pt,tap)<6)return
+ tap=null;points.set(e.pointerId,pt)
+ if(points.size===1){tx+=pt[0]-old[0];ty+=pt[1]-old[1];paint()}
+ if(points.size===2){let other=[...points.values()].find(v=>v!==pt);zoom(...other,dist(pt,other)/Math.max(1,dist(old,other)))}
+ }
+ a.onpointerup=e=>{points.delete(e.pointerId);if(tap)change(...tap);tap=null}
+ a.onpointercancel=e=>{points.delete(e.pointerId);tap=null}
+ function modes(){
+ $('modes').replaceChildren()
+ for(let name of ['Mark','Run','Fix','Undo']){
+ let b=document.createElement('button');b.textContent=name;b.classList.toggle('on',mode===name);$('modes').append(b)
+ b.onclick=()=>{
+ if(name==='Undo'){
+ for(let [k,id,d] of history.pop()||[]){if(id)p.cells[k]=id;else delete p.cells[k];if(d)p.done[k]=true;else delete p.done[k]}update()
+ }else{mode=name;modes()}
+ }
+ }
+ $('hint').textContent=mode==='Fix'?'Tap to replace with the selected thread. All clears the cell.':mode==='Run'?'Tap to finish a horizontal run of matching stitches.':'Tap to toggle. Drag to pan or pinch to zoom.'
+ }
+ for(let t of p.threads)if(t.thumb){let img=images[t.id]=new Image;img.onload=paint;img.src=t.thumb}
+ palette();modes();watch=new ResizeObserver(fit);watch.observe(a);fit();update()
+}
