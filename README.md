@@ -50,3 +50,9 @@ Half crosses and quarters use corner or center coordinates. Backstitch connects 
 The additive version 1 JSON format accepts older full-cross backups. New backups can include special stitch records and dated completion. Restore into the latest release to preserve these additions. All-project backups can include shared stock. Existing stock wins on matching codes and projects restore as independent copies.
 
 Run `python details.py` to exercise the old schema, manual legend edits, four detail types, duplicate segment prevention, restore conflicts and shared inventory in both engines. Run `node estimates.mjs` for geometry validation and shopping calculations.
+
+## Stage 6 · PDF key assistance and bulk edits
+
+Text-layer suggestions are editable and never assign a code automatically. For a text PDF use Find unmapped after import, including when the legend page is excluded from stitching. No OCR, color catalog or automatic thread inference. Use Chart tools to review bulk edits, record earlier undated stitches and request a screen wake lock where supported. Project notes and key suggestions are optional fields in version 1 backups. See [the guide](dist/guide.txt) for limits.
+
+Run python legend_fixture.py to recreate the original reference chart. Run python legend_test.py chromium webkit against GROVE_URL to exercise exact suggestions, cancellation, prior work, correction, notes, backup and 50,000 changes with undo. Source downloads are made with git archive excluding .openai and dist/source.zip.
