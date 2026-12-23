@@ -8,7 +8,7 @@ Select a thread to highlight and lock marking to its cells. Swipe sideways throu
 
 Projects save in browser storage. Switching browsers or installing may create separate storage. Export chart or Back up all regularly and before clearing data. Transfer JSON privately and choose Restore backup to add copies. No automatic sync or conflict merging. Backups contain chart data and symbol samples. Keep them private. Avoid editing the same project in multiple tabs.
 
-Recognition estimates repeated shapes and ink colors, not brand codes. Similar symbols can merge and scans may split symbols. Special stitches and thread codes require manual entry. No automatic legend reading, deskew or encrypted PDF support. Large files can exceed memory. Split them first. Only manual marker charts retain cropped page images.
+Recognition estimates repeated shapes and ink colors, not brand codes. Similar symbols can merge and scans may split symbols. Add special stitches manually. Confirm all PDF text suggestions yourself. No OCR, deskew or encrypted PDF support. Large files can exceed memory. Split them first. Only manual marker charts retain cropped page images.
 
 For adjacent pages, choose a later page and enter the number of repeated stitches under Overlap. Right places it to the right of the previous included page. Below places it underneath. Check the combined grid size and fine-tune X and Y if needed. Page placement uses stitch counts even when printed page sizes differ.
 
@@ -65,3 +65,9 @@ After creating the project choose All or select one thread. Open Chart tools, en
 Bulk edits use the four fields directly, even if you have not turned on an area. The starting rectangle is the active area or the whole chart. Blank squares and special stitches are skipped. Use smaller areas for more than 50,000 changes. Use Undo immediately if needed. Large edits may shorten undo history. Leaving the chart clears that history. Back up before major changes.
 
 Chart tools also has High contrast and, where supported, Keep screen awake. Keeping the display on uses battery. Re-enable it after switching away. In Project details & backup add up to 4,000 characters of private notes. Tap outside the field to save. Notes and key suggestions travel with the chart in backup files.
+
+Using a keyboard
+Use Tab to reach the stitch chart. The first arrow key places a focus ring on a matching stitch. Further arrows move one square. Enter or Space applies the selected tool, including Fix, so check the mode first. Escape removes the ring. Use Tab to leave the chart and reach Undo. Special stitch positions require touch or a pointer. The visual canvas still requires sight to compare imported symbols.
+
+Offline and storage
+Launch the installed icon online and wait for Ready offline. Try airplane mode before relying on offline use. The source ZIP needs internet. The browser can remove stored data under storage pressure. Keep private backups outside the app even if it is installed. Save Back up all to Files or your own private drive, then download that file and Restore backup on the other device. There is no automatic synchronization. Restore adds copies and keeps existing stock amounts. Keep one latest working copy. If import fails, your saved projects remain available. Try an unlocked PDF, smaller file or clear image.

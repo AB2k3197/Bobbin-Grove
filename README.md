@@ -56,3 +56,7 @@ Run `python details.py` to exercise the old schema, manual legend edits, four de
 Text-layer suggestions are editable and never assign a code automatically. For a text PDF use Find unmapped after import, including when the legend page is excluded from stitching. No OCR, color catalog or automatic thread inference. Use Chart tools to review bulk edits, record earlier undated stitches and request a screen wake lock where supported. Project notes and key suggestions are optional fields in version 1 backups. See [the guide](dist/guide.txt) for limits.
 
 Run python legend_fixture.py to recreate the original reference chart. Run python legend_test.py chromium webkit against GROVE_URL to exercise exact suggestions, cancellation, prior work, correction, notes, backup and 50,000 changes with undo. Source downloads are made with git archive excluding .openai and dist/source.zip.
+
+## Stage 7 · accessibility and recovery
+
+Run python audit_test.py chromium webkit for first use, keyboard navigation, 320/360/390/540/768/820 CSS pixel widths, dialogs, invalid PDF recovery and mixed valid/invalid backup rejection. See the guide for backup and keyboard instructions. App assets refresh on each new service worker version. Browser storage can be evicted. Keep exported backups elsewhere. OXS is deferred pending trustworthy interchange tests. The app imports images and PDF, with its own JSON format for editable transfers. No cloud account is required.
