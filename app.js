@@ -1,3 +1,5 @@
+import { day, journal } from "./journal.js";
+import { workstation, validExtras, reviewGroups } from "./stitch.js";
 let practicing = false;
 import { detect, read, raster } from "./scan.js";
 const $ = (id) => document.getElementById(id),
@@ -63,6 +65,7 @@ function download(list) {
 function stats(p) {
   const n = Object.keys(p.cells).length,
     d = Object.keys(p.done).length;
+  if (p.overlay) return d + " marked squares · Manual chart";
   return (
     d +
     " / " +
@@ -79,6 +82,7 @@ function stats(p) {
 $("home").onclick = library;
 async function library() {
   watch?.disconnect();
+  view.classList.remove("contrast");
   project = null;
   window.scrollTo(0, 0);
   let list = await transaction("getAll");
@@ -161,6 +165,7 @@ $("restore").onchange = async (e) => {
     const nat = (n) => Number.isInteger(n) && n > 0 && n <= 10000;
     for (let p of list) {
       if (
+        !validExtras(p) ||
         !nat(p.cols) ||
         !nat(p.rows) ||
         typeof p.name !== "string" ||
@@ -230,7 +235,7 @@ function setup(pages, name) {
     pages
       .map((_, i) => '<option value="' + i + '">Page ' + (i + 1) + "</option>")
       .join("") +
-    "</select><button id=skip></button><button id=stack>Stack included</button></p><canvas id=preview></canvas><div id=fields></div><section id=placement hidden><p>Join to the previous included page</p><div class=row><label>Overlap (stitches)<input type=number min=0 value=0 id=overlap></label><button id=right>Right →</button><button id=below>Below ↓</button></div></section><p id=extent></p><p>Match the teal grid to the chart using pixel edges. X and Y are stitch offsets from the top left. For a two-column overlap, set page 2 X to page 1 width minus two and Y to 0.</p><button class=primary id=build>Create project</button>";
+    "</select><button id=skip></button><button id=stack>Stack included</button></p><canvas id=preview></canvas><div id=fields></div><section id=placement hidden><p>Join to the previous included page</p><div class=row><label>Overlap (stitches)<input type=number min=0 value=0 id=overlap></label><button id=right>Right →</button><button id=below>Below ↓</button></div></section><p id=extent></p><p>Match the teal grid to the chart using pixel edges. X and Y are stitch offsets from the top left. For a two-column overlap, set page 2 X to page 1 width minus two and Y to 0.</p><button class=primary id=build>Create project</button><p><button id=manual>Use manual markers</button></p><p>For difficult scans, keep the cropped page image and mark squares yourself. Check the grid first. Manual charts save images in backups and have no estimated total.</p>";
   let page,
     c,
     token = 0;
@@ -332,9 +337,16 @@ function setup(pages, name) {
     load();
   };
   load();
-  $("build").onclick = async () => {
+  $("manual").onclick = () => build(true);
+  $("build").onclick = () => build(false);
+  async function build(manual) {
     let p = fresh($("name").value.trim() || "Untitled chart");
-    $("build").disabled = $("home").disabled = true;
+    p.review = {};
+    if (manual) {
+      p.overlay = [];
+      p.threads.push({ id: 1, name: "Marker", color: "#15795d" });
+    }
+    $("manual").disabled = $("build").disabled = $("home").disabled = true;
     try {
       for (let [i, a] of pages.entries()) {
         if (a.skip) continue;
@@ -359,12 +371,24 @@ function setup(pages, name) {
         ctx.canvas.width = img.width;
         ctx.canvas.height = img.height;
         ctx.drawImage(img, 0, 0);
-        read(ctx, g, p.threads, p.cells);
+        if (manual) {
+          ctx.canvas.width = right - left;
+          ctx.canvas.height = bottom - top;
+          ctx.drawImage(img, -left, -top);
+          p.overlay.push({
+            x,
+            y,
+            cols,
+            rows,
+            src: ctx.canvas.toDataURL("image/jpeg", 0.92),
+          });
+        } else read(ctx, g, p.threads, p.cells, p.review);
         ctx.canvas.width = 1;
         p.cols = Math.max(x + cols, p.cols);
         p.rows = Math.max(y + rows, p.rows);
       }
       if (!p.cols) throw Error("Include at least one page.");
+      reviewGroups(p);
       p.threads = p.threads.map(({ id, name, color, thumb }) => ({
         id,
         name,
@@ -374,11 +398,11 @@ function setup(pages, name) {
       editor(p);
     } catch (err) {
       alert(err.message);
-      $("build").disabled = false;
+      $("manual").disabled = $("build").disabled = false;
     } finally {
       $("home").disabled = false;
     }
-  };
+  }
 }
 function editor(p, practice = false) {
   window.scrollTo(0, 0);
@@ -387,7 +411,7 @@ function editor(p, practice = false) {
   view.innerHTML =
     "<div class=row><h2 id=title>" +
     esc(p.name) +
-    '</h2><span id=note></span></div><div id=coach role=status hidden></div><div id=stats></div><nav id=threads aria-label="Filter by thread"></nav><div class=row><button id=edit>Edit thread</button><button id=new>＋ Thread</button><button id=fit>Fit</button><button id=minus>−</button><button id=plus>＋</button></div><canvas id=board aria-label="Stitch chart"></canvas><nav id=modes></nav><div id=hint></div><details><summary>Project details & backup</summary><div id=counts></div><p class=row><button id=export>Export chart</button><button id=rename>Rename</button><button id=delete>Delete</button></p></details><dialog id=dialog><h2>Thread key</h2><label>Name or floss code<input id=code maxlength=80></label><p><label>Thread color<input id=color type=color style="width:120px;padding:3px"></label></p><section id=group hidden><label>Reassign all these stitches<select id=target></select></label><p><button id=move>Move stitches</button></p></section><button id=cancel>Cancel</button> <button class=primary id=apply>Apply</button></dialog>';
+    '</h2><span id=note></span></div><div id=coach role=status hidden></div><div id=stats></div><nav id=threads aria-label="Filter by thread"></nav><div class=row><button id=edit>Edit thread</button><button id=new>＋ Thread</button><button id=fit>Fit</button><button id=minus>−</button><button id=plus>＋</button></div><div id=controls class=row></div><canvas id=board aria-label="Stitch chart"></canvas><nav id=modes></nav><div id=hint role=status></div><details><summary>Project details & backup</summary><div id=counts></div><p class=row><button id=export>Export chart</button><button id=rename>Rename</button><button id=delete>Delete</button></p></details><dialog id=dialog><h2>Thread key</h2><label>Name or floss code<input id=code maxlength=80></label><p><label>Thread color<input id=color type=color style="width:120px;padding:3px"></label></p><section id=group hidden><label>Reassign all these stitches<select id=target></select></label><p><button id=move>Move stitches</button></p></section><button id=cancel>Cancel</button> <button class=primary id=apply>Apply</button></dialog>';
   const a = $("board"),
     ctx = a.getContext("2d"),
     points = new Map(),
@@ -401,6 +425,44 @@ function editor(p, practice = false) {
     h,
     tap,
     images = {};
+  const desk = practice
+    ? null
+    : workstation(p, {
+        save,
+        paint,
+        active: () => active,
+        select(id) {
+          active = id;
+          palette();
+          paint();
+        },
+        center(x, y) {
+          size = Math.max(size, 48);
+          tx = w / 2 - size * (x + 0.5);
+          ty = h / 2 - size * (y + 0.5);
+          paint();
+          a.scrollIntoView({ block: "nearest" });
+        },
+        setMode(name) {
+          mode = name;
+          modes();
+        },
+        changeCell(k, id, flag) {
+          history.push([[k, p.cells[k], p.done[k], flag, p.dates[k]]]);
+          if (id) p.cells[k] = id;
+          else {
+            delete p.cells[k];
+            delete p.done[k];
+            delete p.dates[k];
+          }
+          update();
+        },
+      });
+  if (p.overlay) {
+    $("edit").hidden = $("new").hidden = true;
+  }
+  p.dates ??= {};
+  if (!practice) journal(p, save);
   if (practice) {
     $("coach").hidden = false;
     $("board").classList.add("practice");
@@ -435,6 +497,7 @@ function editor(p, practice = false) {
     Array.from($("threads").children).forEach((b, i) => {
       b.classList.toggle("on", i === active);
       b.onclick = () => {
+        desk?.reset();
         active = i;
         palette();
         paint();
@@ -467,7 +530,7 @@ function editor(p, practice = false) {
         )
       )
         return;
-      history.push(keys.map((k) => [k, t.id, p.done[k]]));
+      history.push(keys.map((k) => [k, t.id, p.done[k], null, p.dates[k]]));
       if (history.length > 200) history.shift();
       for (const k of keys) p.cells[k] = dest;
       active = dest;
@@ -508,6 +571,7 @@ function editor(p, practice = false) {
   $("export").onclick = () => download([p]);
   function update() {
     coach();
+    desk?.refresh();
     $("stats").innerHTML = stats(p);
     let counts = p.threads.map(() => [0, 0]);
     for (let k in p.cells) {
@@ -549,6 +613,7 @@ function editor(p, practice = false) {
   function paint() {
     if (!w) return;
     ctx.clearRect(0, 0, w, h);
+    desk?.backdrop(ctx, tx, ty, size);
     ctx.font = "bold " + size * 0.56 + "px system-ui";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
@@ -563,7 +628,12 @@ function editor(p, practice = false) {
         t = p.threads[id - 1];
       if (!t) return;
       ctx.globalAlpha = active && active !== id ? 0.15 : 1;
-      ctx.fillStyle = t.color;
+      if (p.overlay) {
+        ctx.fillStyle = "#00b96d88";
+        ctx.fillRect(u, v, size, size);
+        return;
+      }
+      ctx.fillStyle = p.contrast ? (p.done[key] ? "#111" : "#ffde34") : t.color;
       ctx.fillRect(u, v, Math.max(1, size), Math.max(1, size));
       if (size >= 9) {
         let done = p.done[key],
@@ -603,6 +673,7 @@ function editor(p, practice = false) {
     }
     if (size < 3) {
       for (let k in p.cells) cell(k, p.cells[k]);
+      desk?.outline(ctx, tx, ty, size);
       return;
     }
     for (let y = y0; y < y1; y++)
@@ -618,6 +689,7 @@ function editor(p, practice = false) {
       ctx.fillStyle = i % 10 ? "#34584b30" : "#173f3799";
       ctx.fillRect(tx, ty + size * i, p.cols * size, 1);
     }
+    desk?.outline(ctx, tx, ty, size);
   }
   function zoom(x, y, f, dx = 0, dy = 0) {
     let s = Math.min(
@@ -640,6 +712,11 @@ function editor(p, practice = false) {
     x = Math.floor((x - tx) / size);
     y = Math.floor((y - ty) / size);
     if (x < 0 || y < 0 || x >= p.cols || y >= p.rows) return;
+    if (desk && !desk.within(x, y)) {
+      $("hint").textContent =
+        "Outside working area. Choose Area active to change it.";
+      return;
+    }
     if (size < 10) {
       $("hint").textContent = "Zoom in to mark accurately.";
       return;
@@ -648,21 +725,30 @@ function editor(p, practice = false) {
       id = p.cells[k],
       group = [];
     function set(key, next, done) {
-      group.push([key, p.cells[key], p.done[key]]);
+      group.push([key, p.cells[key], p.done[key], null, p.dates[key]]);
+      if (done && !p.done[key]) p.dates[key] = day();
+      else if (!done) delete p.dates[key];
       if (next) p.cells[key] = next;
       else delete p.cells[key];
       if (done) p.done[key] = true;
       else delete p.done[key];
     }
-    if (mode === "Fix") set(k, active, false);
+    if (p.overlay) set(k, id ? 0 : 1, !id);
+    else if (mode === "Fix") set(k, active, false);
     else if (id && (!active || active === id)) {
       if (mode === "Run") {
         let l = x;
-        while (p.cells[l - 1 + "," + y] === id) l--;
-        while (p.cells[l + "," + y] === id) set(l++ + "," + y, id, true);
+        while (
+          (!desk || desk.within(l - 1, y)) &&
+          p.cells[l - 1 + "," + y] === id
+        )
+          l--;
+        while ((!desk || desk.within(l, y)) && p.cells[l + "," + y] === id)
+          set(l++ + "," + y, id, true);
       } else set(k, id, !p.done[k]);
     }
     if (group.length) {
+      desk?.mark(k);
       history.push(group);
       if (history.length > 200) history.shift();
       update();
@@ -719,7 +805,7 @@ function editor(p, practice = false) {
   };
   function modes() {
     $("modes").replaceChildren();
-    for (let name of practice
+    for (let name of practice || p.overlay
       ? ["Mark", "Undo"]
       : ["Mark", "Undo", "Run", "Fix"]) {
       let b = document.createElement("button");
@@ -728,7 +814,10 @@ function editor(p, practice = false) {
       $("modes").append(b);
       b.onclick = () => {
         if (name === "Undo") {
-          for (let [k, id, d] of history.pop() || []) {
+          for (let [k, id, d, flag, date] of history.pop() || []) {
+            if (flag) p.review[k] = flag;
+            if (date) p.dates[k] = date;
+            else delete p.dates[k];
             if (id) p.cells[k] = id;
             else delete p.cells[k];
             if (d) p.done[k] = true;
