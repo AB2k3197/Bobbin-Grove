@@ -83,7 +83,7 @@ function stats(p) {
     n +
     " stitched · " +
     Math.round((d * 100) / (n || 1)) +
-    '%<progress max="' +
+    '%<progress aria-label="Stitch completion" max="' +
     (n || 1) +
     '" value="' +
     d +
@@ -180,7 +180,7 @@ function dot(t) {
 $("restore").onchange = async (e) => {
   try {
     let { grove, list, shared } = JSON.parse(await e.target.files[0].text());
-    if (grove !== 1 || !Array.isArray(list)) throw Error();
+    if (grove !== 1 || !Array.isArray(list) || (!list.length && !shared?.length)) throw Error();
     if (shared !== undefined) validateStock(shared);
     const names = new Set((await transaction("getAll")).map((x) => x.name));
     const nat = (n) => Number.isInteger(n) && n > 0 && n <= 10000;
@@ -190,6 +190,10 @@ $("restore").onchange = async (e) => {
           !p.hints.every(h => typeof h.code === "string" && h.code.length <= 24 &&
           typeof h.symbol === "string" && h.symbol.length <= 2 && nat(h.page)))) ||
         (p.notes !== undefined && (typeof p.notes !== "string" || p.notes.length > 4000)) ||
+        (p.area !== undefined && (!p.area || p.area.w < 1 || p.area.h < 1 ||
+          p.area.x + p.area.w > p.cols || p.area.y + p.area.h > p.rows)) ||
+        (p.overlay !== undefined && (!Array.isArray(p.overlay) ||
+          p.overlay.some(a => a.cols < 1 || a.rows < 1 || a.x+a.cols > p.cols || a.y+a.rows > p.rows))) ||
         !validSpecial(p) ||
         !validExtras(p) ||
         !nat(p.cols) ||
@@ -208,7 +212,7 @@ $("restore").onchange = async (e) => {
         typeof p.cells !== "object" || typeof p.done !== "object" ||
         !Object.entries(p.cells).every(
           ([k, v]) =>
-            /^\d+,\d+$/.test(k) &&
+            /^(0|[1-9]\d*),(0|[1-9]\d*)$/.test(k) &&
             +k.split(",")[0] < p.cols &&
             +k.split(",")[1] < p.rows &&
             nat(v) &&
@@ -217,6 +221,7 @@ $("restore").onchange = async (e) => {
         !Object.keys(p.done).every((k) => Object.hasOwn(p.cells,k) && p.done[k] === true)
       )
         throw Error();
+      if (!Number.isFinite(p.updated)) p.updated = Date.now();
       let label = p.name,
         index = 1;
       while (names.has(p.name)) p.name = label + " (restored " + index++ + ")";
@@ -264,7 +269,7 @@ $("files").onchange = async (e) => {
     }
     setup(pages, files[0].name.replace(/\.[^.]+$/, ""));
   } catch (err) {
-    alert("Import failed. " + err.message);
+    alert("Could not open this chart. Choose an unlocked PDF or a clear PNG or JPEG, then try Import chart again. " + err.message);
     library();
   } finally {
     $("home").disabled = false;
@@ -461,7 +466,7 @@ function editor(p, practice = false) {
   view.innerHTML =
     "<div class=row><h2 id=title>" +
     esc(p.name) +
-    '</h2><span id=note></span></div><div id=coach role=status hidden></div><div id=stats></div><div id=unmapped hidden></div><nav id=threads aria-label="Filter by thread"></nav><div class=row><button id=edit>Edit thread</button><button id=new>＋ Thread</button><button id=fit>Fit</button><button id=minus>−</button><button id=plus>＋</button></div><div id=controls class=row></div><canvas id=board aria-label="Stitch chart"></canvas><nav id=modes></nav><div id=hint role=status></div><details><summary>Project details & backup</summary><p id=typeTotals></p><div id=counts></div><p class=row><button id=export>Export chart</button><button id=share hidden>Share a copy</button><button id=rename>Rename</button><button id=delete>Delete</button></p></details><dialog id=dialog><h2>Thread key</h2><p>Compare the printed symbol with the thread key on your pattern. Check the brand and number before applying.</p><div id=keySample></div><label id=fromPdf hidden>Suggestions from PDF text<select id=suggest></select></label><label>Name or floss code<input id=code maxlength=80></label><p><label>Custom chart symbol (optional)<input id=symbol maxlength=8 placeholder="Use original symbol"></label></p><p><label>Thread color<input id=color type=color style="width:120px;padding:3px"></label></p><section id=group hidden><label>Reassign all these stitches<select id=target></select></label><p><button id=move>Move stitches</button></p></section><button id=cancel>Cancel</button> <button class=primary id=apply>Apply</button></dialog>';
+    '</h2><span id=note></span></div><div id=coach role=status hidden></div><div id=stats></div><div id=unmapped hidden></div><nav id=threads aria-label="Filter by thread"></nav><div class=row><button id=edit>Edit thread</button><button id=new>＋ Thread</button><button id=fit>Fit</button><button id=minus aria-label="Zoom out">−</button><button id=plus aria-label="Zoom in">＋</button></div><div id=controls class=row></div><canvas id=board tabindex=0 aria-label="Stitch chart. Arrow keys move. Enter or Space uses the selected tool. Escape clears the cursor."></canvas><nav id=modes></nav><div id=hint role=status></div><details><summary>Project details & backup</summary><p id=typeTotals></p><div id=counts></div><p class=row><button id=export>Export chart</button><button id=share hidden>Share a copy</button><button id=rename>Rename</button><button id=delete>Delete</button></p></details><dialog id=dialog><h2>Thread key</h2><p>Compare the printed symbol with the thread key on your pattern. Check the brand and number before applying.</p><div id=keySample></div><label id=fromPdf hidden>Suggestions from PDF text<select id=suggest></select></label><label>Name or floss code<input id=code maxlength=80></label><p><label>Custom chart symbol (optional)<input id=symbol maxlength=8 placeholder="Use original symbol"></label></p><p><label>Thread color<input id=color type=color style="width:120px;padding:3px"></label></p><section id=group hidden><label>Reassign all these stitches<select id=target></select></label><p><button id=move>Move stitches</button></p></section><button id=cancel>Cancel</button> <button class=primary id=apply>Apply</button></dialog>';
   const a = $("board"),
     ctx = a.getContext("2d"),
     points = new Map(),
@@ -474,7 +479,7 @@ function editor(p, practice = false) {
     w,
     h,
     tap,
-    images = {};
+    cursor = null, images = {};
   const desk = practice
     ? null
     : workstation(p, {
@@ -584,11 +589,14 @@ function editor(p, practice = false) {
         .join("");
     Array.from($("threads").children).forEach((b, i) => {
       b.classList.toggle("on", i === active);
+      b.setAttribute("aria-pressed",String(i === active));
       b.onclick = () => {
         desk?.reset();
         special?.clear();
+        const keepFocus = document.activeElement === b;
         active = i;
         palette();
+        if (keepFocus) $("threads").children[i].focus({preventScroll:true});
         paint();
       };
     });
@@ -832,7 +840,7 @@ function editor(p, practice = false) {
     for (let y = y0; y < y1; y++)
       for (let x = x0; x < x1; x++) {
         let key = x + "," + y;
-        cell(key, p.cells[key]);
+        if (p.cells[key]) cell(key, p.cells[key]);
       }
     for (let i = x0; i <= x1; i++) {
       ctx.fillStyle = i % 10 ? "#34584b30" : "#173f3799";
@@ -844,6 +852,15 @@ function editor(p, practice = false) {
     }
     special?.draw(ctx, tx, ty, size);
     desk?.outline(ctx, tx, ty, size);
+    if (cursor && document.activeElement === a) {
+      ctx.save();
+      for (const [line,color] of [[5,"white"],[3,"#111"]]) {
+        ctx.lineWidth = line;
+        ctx.strokeStyle = color;
+        ctx.strokeRect(tx+cursor.x*size,ty+cursor.y*size,size,size);
+      }
+      ctx.restore();
+    }
   }
   function zoom(x, y, f, dx = 0, dy = 0) {
     let s = Math.min(
@@ -917,7 +934,43 @@ function editor(p, practice = false) {
         (p.threads[p.cells[k] - 1]?.name || "Blank");
     }
   }
+  // Arrow keys only move the focus ring. A separate key applies the current tool.
+  a.onblur = () => { cursor = null; paint(); };
+  a.onkeydown = e => {
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+    const step = {ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+    const act = e.key === "Enter" || e.key === " ";
+    if (!Object.hasOwn(step,e.key) && !act && e.key !== "Escape") return;
+    e.preventDefault();
+    if (e.key === "Escape") { cursor=null; paint(); return; }
+    if (act && e.repeat) return;
+    if (!cursor) {
+      let first;
+      for (const k in p.cells) {
+        if (active && p.cells[k] !== active) continue;
+        const [x,y] = k.split(",").map(Number);
+        if (!desk || desk.within(x,y)) { first = {x,y}; break; }
+      }
+      cursor = first || {x:p.area?.x || 0,y:p.area?.y || 0};
+    } else if (act) {
+      if (mode === "Special") { $("hint").textContent = "Use touch or a pointer for special stitch positions."; return; }
+      change(tx+(cursor.x+.5)*size,ty+(cursor.y+.5)*size);
+    } else {
+      const [dx,dy] = step[e.key];
+      cursor.x = Math.max(0,Math.min(p.cols-1,cursor.x+dx));
+      cursor.y = Math.max(0,Math.min(p.rows-1,cursor.y+dy));
+    }
+    const {x,y} = cursor, k = x+","+y;
+    size = Math.max(size,32);
+    tx = w/2-(x+.5)*size;
+    ty = h/2-(y+.5)*size;
+    paint();
+    $("hint").textContent = "Row "+(y+1)+" · Column "+(x+1)+" · "+
+      (p.threads[p.cells[k]-1]?.name || "Blank")+(p.done[k] ? " · finished" : "")+
+      (desk && !desk.within(x,y) ? " · outside working area" : "");
+  };
   a.onpointerdown = (e) => {
+    if (cursor) { cursor=null; paint(); }
     if (e.button !== 0) return;
     a.setPointerCapture(e.pointerId);
     let pt = [e.offsetX, e.offsetY];
@@ -968,6 +1021,7 @@ function editor(p, practice = false) {
       let b = document.createElement("button");
       b.textContent = name;
       b.classList.toggle("on", mode === name);
+      if (name !== "Undo") b.setAttribute("aria-pressed",String(mode === name));
       $("modes").append(b);
       b.onclick = () => {
         if (name === "Undo") {
@@ -986,8 +1040,10 @@ function editor(p, practice = false) {
             }
           update();
         } else {
+          const refocus = document.activeElement === b;
           mode = name;
           modes();
+          if (refocus) $("modes").querySelector(".on")?.focus({preventScroll:true});
         }
       };
     }
@@ -1010,6 +1066,7 @@ function editor(p, practice = false) {
     areaActions(p, () => active, history, update);
     $("typeTotals").insertAdjacentHTML("beforebegin", '<label>Project notes<textarea id=notes rows=4 maxlength=4000 style="width:100%;font:inherit"></textarea></label>');
     $("notes").value = p.notes || "";
+    $("notes").oninput = () => { p.notes = $("notes").value; };
     $("notes").onchange = () => {
       p.notes = $("notes").value;
       save();

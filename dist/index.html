@@ -384,6 +384,18 @@
       }
     }
     #modes{flex-wrap:wrap} #modes button{flex:1;padding:8px 5px} #specialControls select{font-size:16px} #typeTotals{line-height:1.8} #stockCode{max-width:200px}
+    :focus-visible { outline: 3px solid #075594; outline-offset: 2px; }
+    nav :focus-visible { outline-offset: -4px; box-shadow: inset 0 0 0 6px white; }
+    label, .row > * { min-width:0; max-width:100%; }
+    dialog, #hint, #counts, #coach { overflow-wrap:anywhere; }
+    .grid2 label, label { grid-template-columns:minmax(0,1fr); }
+    #fields label, #placement label { font-size:14px; }
+    #modes button { min-width:46px; }
+    @media(max-width:360px) {
+      article img { width:84px; }
+      header b { font-size:20px; }
+      #fields { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    }
   </style>
   <header>
     <div class="row">

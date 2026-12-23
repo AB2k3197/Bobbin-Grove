@@ -22,3 +22,8 @@ Keep your place
 Real charts save automatically on this device. Choose Projects, then Back up
 all, and keep the file somewhere safe. Use Restore backup to open a copy
 on another device. Changes do not automatically travel between devices.
+
+Back up before uninstalling, changing browsers or clearing site data.
+Keep using the same Home Screen icon. A different site or browser can have
+a separate library. If you save a copy to your own private drive, download
+it on your other device and choose Restore backup. Continue from one copy.

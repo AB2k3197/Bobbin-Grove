@@ -1,4 +1,4 @@
-const version = "grove-v10";
+const version = "grove-v11";
 self.oninstall = (e) =>
   e.waitUntil(
     caches
@@ -7,7 +7,7 @@ self.oninstall = (e) =>
         c.addAll(
           "./ index.html manifest.webmanifest 192.png 512.png garden.png app.js stitch.js journal.js special.js supplies.js scan.js pdf.min.mjs pdf.worker.min.mjs guide.txt start.txt LICENSE".split(
             " ",
-          ),
+          ).map(path => new Request(path, {cache:"reload"})),
         ),
       )
       .then(() => self.skipWaiting()),
