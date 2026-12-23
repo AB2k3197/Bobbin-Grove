@@ -92,6 +92,7 @@ function stats(p) {
 }
 $("home").onclick = library;
 async function library() {
+  lock?.release().catch(() => {});
   watch?.disconnect();
   view.classList.remove("contrast");
   project = null;
@@ -185,6 +186,10 @@ $("restore").onchange = async (e) => {
     const nat = (n) => Number.isInteger(n) && n > 0 && n <= 10000;
     for (let p of list) {
       if (
+        (p.hints !== undefined && (!Array.isArray(p.hints) || p.hints.length > 256 ||
+          !p.hints.every(h => typeof h.code === "string" && h.code.length <= 24 &&
+          typeof h.symbol === "string" && h.symbol.length <= 2 && nat(h.page)))) ||
+        (p.notes !== undefined && (typeof p.notes !== "string" || p.notes.length > 4000)) ||
         !validSpecial(p) ||
         !validExtras(p) ||
         !nat(p.cols) ||
@@ -199,6 +204,8 @@ $("restore").onchange = async (e) => {
             (!t.thumb ||
               /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(t.thumb)),
         ) ||
+        Array.isArray(p.cells) || Array.isArray(p.done) ||
+        typeof p.cells !== "object" || typeof p.done !== "object" ||
         !Object.entries(p.cells).every(
           ([k, v]) =>
             /^\d+,\d+$/.test(k) &&
@@ -207,7 +214,7 @@ $("restore").onchange = async (e) => {
             nat(v) &&
             v <= p.threads.length,
         ) ||
-        !Object.keys(p.done).every((k) => p.cells[k])
+        !Object.keys(p.done).every((k) => Object.hasOwn(p.cells,k) && p.done[k] === true)
       )
         throw Error();
       let label = p.name,
@@ -244,8 +251,8 @@ $("files").onchange = async (e) => {
   $("home").disabled = true;
   try {
     for (let f of files)
-      await raster(f, async (c) => {
-        pages.push({ src: c.canvas.toDataURL(), grid: detect(c) });
+      await raster(f, async (c, hints = []) => {
+        pages.push({ hints, src: c.canvas.toDataURL(), grid: detect(c) });
         c.canvas.width = 1;
         view.innerText = "Read " + pages.length + " pages…";
         await new Promise((r) => setTimeout(r, 10));
@@ -378,6 +385,13 @@ function setup(pages, name) {
   async function build(manual) {
     let p = fresh($("name").value.trim() || "Untitled chart");
     p.review = {};
+    const seen = new Set();
+    if (!manual) p.hints = pages.flatMap(a => a.hints).filter(h => {
+      const key = JSON.stringify(h);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    }).slice(0,256);
     if (manual) {
       p.overlay = [];
       p.threads.push({ id: 1, name: "Marker", color: "#15795d" });
@@ -447,7 +461,7 @@ function editor(p, practice = false) {
   view.innerHTML =
     "<div class=row><h2 id=title>" +
     esc(p.name) +
-    '</h2><span id=note></span></div><div id=coach role=status hidden></div><div id=stats></div><div id=unmapped hidden></div><nav id=threads aria-label="Filter by thread"></nav><div class=row><button id=edit>Edit thread</button><button id=new>＋ Thread</button><button id=fit>Fit</button><button id=minus>−</button><button id=plus>＋</button></div><div id=controls class=row></div><canvas id=board aria-label="Stitch chart"></canvas><nav id=modes></nav><div id=hint role=status></div><details><summary>Project details & backup</summary><p id=typeTotals></p><div id=counts></div><p class=row><button id=export>Export chart</button><button id=share hidden>Share a copy</button><button id=rename>Rename</button><button id=delete>Delete</button></p></details><dialog id=dialog><h2>Thread key</h2><p>Compare the printed symbol with the thread key on your pattern. Enter the brand and number yourself.</p><label>Name or floss code<input id=code maxlength=80></label><p><label>Custom chart symbol (optional)<input id=symbol maxlength=8 placeholder="Use original symbol"></label></p><p><label>Thread color<input id=color type=color style="width:120px;padding:3px"></label></p><section id=group hidden><label>Reassign all these stitches<select id=target></select></label><p><button id=move>Move stitches</button></p></section><button id=cancel>Cancel</button> <button class=primary id=apply>Apply</button></dialog>';
+    '</h2><span id=note></span></div><div id=coach role=status hidden></div><div id=stats></div><div id=unmapped hidden></div><nav id=threads aria-label="Filter by thread"></nav><div class=row><button id=edit>Edit thread</button><button id=new>＋ Thread</button><button id=fit>Fit</button><button id=minus>−</button><button id=plus>＋</button></div><div id=controls class=row></div><canvas id=board aria-label="Stitch chart"></canvas><nav id=modes></nav><div id=hint role=status></div><details><summary>Project details & backup</summary><p id=typeTotals></p><div id=counts></div><p class=row><button id=export>Export chart</button><button id=share hidden>Share a copy</button><button id=rename>Rename</button><button id=delete>Delete</button></p></details><dialog id=dialog><h2>Thread key</h2><p>Compare the printed symbol with the thread key on your pattern. Check the brand and number before applying.</p><div id=keySample></div><label id=fromPdf hidden>Suggestions from PDF text<select id=suggest></select></label><label>Name or floss code<input id=code maxlength=80></label><p><label>Custom chart symbol (optional)<input id=symbol maxlength=8 placeholder="Use original symbol"></label></p><p><label>Thread color<input id=color type=color style="width:120px;padding:3px"></label></p><section id=group hidden><label>Reassign all these stitches<select id=target></select></label><p><button id=move>Move stitches</button></p></section><button id=cancel>Cancel</button> <button class=primary id=apply>Apply</button></dialog>';
   const a = $("board"),
     ctx = a.getContext("2d"),
     points = new Map(),
@@ -535,7 +549,23 @@ function editor(p, practice = false) {
     $("unmapped").hidden = practice || !!p.overlay || !unknown;
     $("unmapped").textContent =
       unknown +
-      " unmapped. Select a symbol, then Edit thread to enter its floss code.";
+      " unmapped";
+    if (unknown && !practice && !p.overlay) {
+      const find = document.createElement("button");
+      find.textContent = "Find unmapped →";
+      find.onclick = () => {
+        const thread = p.threads.slice(active).concat(p.threads.slice(0,active))
+          .find(t => /^Thread \d+$/.test(t.name));
+        active = thread.id;
+        special?.clear();
+        desk.reset();
+        palette();
+        paint();
+        $("threads").children[active].scrollIntoView({inline:"nearest",block:"nearest"});
+        details(thread);
+      };
+      $("unmapped").append(" ", find);
+    }
     $("threads").innerHTML =
       "<button>All</button>" +
       p.threads
@@ -566,6 +596,19 @@ function editor(p, practice = false) {
     $("edit").disabled = !active;
   }
   function details(t) {
+    $("keySample").replaceChildren();
+    if (t?.thumb) {
+      const img = new Image(52,52);
+      img.src = t.thumb;
+      img.alt = "Chart symbol";
+      $("keySample").append(img);
+    }
+    $("fromPdf").hidden = !p.hints?.length;
+    $("suggest").replaceChildren(new Option("Choose or type below",""),
+      ...(p.hints || []).map(h => new Option((h.symbol ? h.symbol + " → " : "") + h.code + " · p. " + h.page,h.code)));
+    $("suggest").onchange = () => {
+      if ($("suggest").value) $("code").value = $("suggest").value;
+    };
     $("symbol").value = t?.symbol || "";
     $("code").value = t?.name || "";
     $("color").value = t?.color || "#bd5738";
@@ -606,6 +649,11 @@ function editor(p, practice = false) {
     };
     $("dialog").showModal();
     $("apply").onclick = () => {
+      if (t) {
+        const before = {name:t.name, color:t.color, symbol:t.symbol};
+        history.push(() => { Object.assign(t,before); palette(); });
+        if (history.length > 200) history.shift();
+      }
       if (!t) {
         t = { id: p.threads.length + 1 };
         p.threads.push(t);
@@ -958,10 +1006,119 @@ function editor(p, practice = false) {
       img.onload = paint;
       img.src = t.thumb;
     }
+  if (desk) {
+    areaActions(p, () => active, history, update);
+    $("typeTotals").insertAdjacentHTML("beforebegin", '<label>Project notes<textarea id=notes rows=4 maxlength=4000 style="width:100%;font:inherit"></textarea></label>');
+    $("notes").value = p.notes || "";
+    $("notes").onchange = () => {
+      p.notes = $("notes").value;
+      save();
+    };
+  }
   palette();
   modes();
   watch = new ResizeObserver(fit);
   watch.observe(a);
   fit();
   update();
+}
+
+// Keep this request local to the open project. Backgrounding releases the lock.
+let lock;
+async function toggleScreen(button) {
+  if (lock) return lock.release().catch(() => {});
+  button.disabled = true;
+  try {
+    const ticket = await navigator.wakeLock.request("screen");
+    if (!button.isConnected || document.hidden || ticket.released) {
+      await ticket.release();
+      return;
+    }
+    lock = ticket;
+    button.textContent = "Allow screen sleep";
+    ticket.onrelease = () => {
+      if (lock === ticket) lock = null;
+      button.textContent = "Keep screen awake";
+    };
+  } catch {
+    button.textContent = "Unavailable · try again";
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function areaActions(p, selected, history, update) {
+  const dialog = $("workbox");
+  dialog.insertAdjacentHTML("beforeend", `
+    <button id="awake" hidden>Keep screen awake</button>
+    <section id="batch"><h3>Change full stitches</h3>
+    <p id="scope"></p>
+    <label>Action<select id="batchAction">
+    <option value="prior">Already stitched · no date</option>
+    <option value="today">Finished today</option>
+    <option value="clear">Mark unfinished</option>
+    <option value="replace">Change thread</option>
+    </select></label>
+    <label id="destination" hidden>New thread<select id="toThread"></select></label>
+    <p><button id="checkBatch">Review changes</button></p>
+    <p id="notice" role="status"></p></section>`);
+  $("awake").hidden = !navigator.wakeLock;
+  $("awake").onclick = () => toggleScreen($("awake"));
+  $("batch").hidden = !!p.overlay;
+  $("batchAction").onchange = () => $("destination").hidden = $("batchAction").value !== "replace";
+  $("work").addEventListener("click", () => {
+    $("scope").textContent = "Uses the four rectangle fields above. Filter: " +
+      (p.threads[selected()-1]?.name || "All threads") +
+      ". Blank squares and special stitches stay unchanged.";
+    $("notice").textContent = "";
+    $("toThread").replaceChildren(...p.threads.filter(t => t.id !== selected())
+      .map(t => new Option(t.name,t.id)));
+  });
+  $("checkBatch").onclick = () => {
+    const [x,y,w,h] = ["ax","ay","aw","ah"].map(id => $(id).valueAsNumber);
+    const say = text => $("notice").textContent = text;
+    if (![x,y,w,h].every(n => Number.isSafeInteger(n) && n>0) ||
+      x+w-1>p.cols || y+h-1>p.rows) return say("Choose a rectangle within the chart.");
+    const op = $("batchAction").value, dest = +$("toThread").value, id = selected();
+    if (op === "replace" && (!id || !dest))
+      return say("Close and select a single thread first. You need another thread to switch to.");
+    const group = [];
+    for (const key in p.cells) {
+      const old = p.cells[key];
+      if (id && old !== id) continue;
+      const [i,j] = key.split(",").map(Number);
+      if (i<x-1 || i>=x+w-1 || j<y-1 || j>=y+h-1) continue;
+      if (op !== "replace" && !!p.done[key] !== (op === "clear")) continue;
+      group.push([key,old,p.done[key],null,p.dates[key]]);
+      if (group.length > 50000) return say("Choose a smaller rectangle, up to 50,000 changes.");
+    }
+    if (!group.length) return say("No matching stitches need this change.");
+    const action = op === "replace" ? "Switch to " + p.threads[dest-1].name : $("batchAction").selectedOptions[0].text;
+    if (!confirm(action + " for " + group.length + " full stitches?\n" +
+      (p.threads[id-1]?.name || "All threads") + " · rows " + y + "–" + (y+h-1) +
+      " · columns " + x + "–" + (x+w-1) + "\nUse Undo immediately to reverse this change.")) return;
+    const today = day();
+    for (const [key] of group) {
+      if (op === "replace") p.cells[key] = dest;
+      else {
+        if (op === "clear") delete p.done[key];
+        else p.done[key] = true;
+        if (op === "today") p.dates[key] = today;
+        else delete p.dates[key];
+      }
+    }
+    history.push(group);
+    // Bound retained cell snapshots on tablets with limited memory.
+    let snapshots = 0;
+    for (let i = history.length-1; i >= 0; i--) {
+      if (Array.isArray(history[i])) snapshots += history[i].length;
+      if (snapshots > 100000 || history.length-i > 200) {
+        history.splice(0,i+1);
+        break;
+      }
+    }
+    dialog.close();
+    update();
+    $("hint").textContent = group.length + " changed. Tap Undo to reverse.";
+  };
 }

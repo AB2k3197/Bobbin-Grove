@@ -34,7 +34,7 @@ Thread stash records skeins set aside for this project. Use Edit thread first to
 Preview shows completed squares in your assigned colors and saves a PNG. It does not include printed symbols. Manual overlays support activity tracking only. Backups include all project settings and any cropped images. Keep them private.
 
 MAP YOUR THREAD KEY
-Select a symbol at the top, choose Edit thread and enter the brand and number as printed, for example DMC 310. Choose a color. An optional custom symbol replaces the sample on the chart. Leave it empty to use the original again. Use + Thread to add missing entries. Move stitches reassigns the selected group's full crosses and details to another thread. Undo reverses the move. The empty thread and its assigned skeins remain available. Review any unmapped entries before shopping. Recognition does not identify floss numbers, stitches other than full crosses, or the orientation of fractional stitches.
+Select a symbol at the top, choose Edit thread and enter the brand and number as printed, for example DMC 310. Choose a color. An optional custom symbol replaces the sample on the chart. Leave it empty to use the original again. Use + Thread to add missing entries. Move stitches reassigns the selected group's full crosses and details to another thread. Undo reverses the move. The empty thread and its assigned skeins remain available. Review any unmapped entries before shopping. Visual recognition does not identify floss numbers, stitches other than full crosses, or the orientation of fractional stitches.
 
 MANUAL DETAILS
 On an interactive project, select a thread, zoom in and tap Special below the chart. Use the menu above the chart. Details are a separate layer. A full cross stays underneath unless you first select All and clear the square with Fix.
@@ -53,3 +53,15 @@ Projects → Shared stash combines the checked projects on this device. Deselect
 
 MOVE BETWEEN DEVICES
 Back up all includes shared stock. Export chart and Share a copy (if available) send just one project. Keep copies private. Restore backup creates new projects and appends a number to duplicate names. It adds missing stock codes but keeps the existing amount for any code already present. There is no automatic merging of progress. Continue from one latest copy. Automatic synchronization would require a shared service or simultaneous device connection and conflict handling. No account or backend is used here.
+
+Reading a printed key
+Import a PDF including its key. Skip the key page during grid setup. Suggestions from that page are still available. Choose Find unmapped or tap a symbol and Edit thread. Match the printed sample to the original legend. Choose a suggestion, correct the number or color if needed, then Apply. Cancel leaves the name alone. Undo reverses an edit to an existing thread.
+
+Only searchable horizontal PDF text with an explicit DMC or Anchor label and a short code is considered. Separate codes in a table without repeated labels, outlines, scans and unusual fonts may give no suggestions. A single character before a code can appear as a hint. Check against the original every time. The app has no manufacturer catalog or OCR. Suggestions include up to 256 entries and page numbers refer to each source PDF. Older projects still support manual entry.
+
+Starting halfway through
+After creating the project choose All or select one thread. Open Chart tools, enter the rectangle under Working area, then scroll to Change full stitches. Choose Already stitched and Review changes. Check the count and rectangle before confirming. Earlier stitches have no date, so they count toward completion without changing today's pace. Finished today dates new marks. Mark unfinished clears marks and dates. To correct an area, select a single thread first and choose Change thread. This keeps completed marks.
+
+Bulk edits use the four fields directly, even if you have not turned on an area. The starting rectangle is the active area or the whole chart. Blank squares and special stitches are skipped. Use smaller areas for more than 50,000 changes. Use Undo immediately if needed. Large edits may shorten undo history. Leaving the chart clears that history. Back up before major changes.
+
+Chart tools also has High contrast and, where supported, Keep screen awake. Keeping the display on uses battery. Re-enable it after switching away. In Project details & backup add up to 4,000 characters of private notes. Tap outside the field to save. Notes and key suggestions travel with the chart in backup files.

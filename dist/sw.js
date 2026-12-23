@@ -1,4 +1,4 @@
-const version = "grove-v9";
+const version = "grove-v10";
 self.oninstall = (e) =>
   e.waitUntil(
     caches
