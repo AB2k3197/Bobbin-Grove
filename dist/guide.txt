@@ -8,7 +8,7 @@ Select a thread to highlight and lock marking to its cells. Swipe sideways throu
 
 Projects save in browser storage. Switching browsers or installing may create separate storage. Export chart or Back up all regularly and before clearing data. Transfer JSON privately and choose Restore backup to add copies. No automatic sync or conflict merging. Backups contain chart data and symbol samples. Keep them private. Avoid editing the same project in multiple tabs.
 
-Recognition estimates repeated shapes and ink colors, not brand codes. Similar symbols can merge and scans may split symbols. No partial stitches, backstitch, automatic legend reading, deskew or encrypted PDF support. Large files can exceed memory. Split them first. Original pages are discarded after conversion.
+Recognition estimates repeated shapes and ink colors, not brand codes. Similar symbols can merge and scans may split symbols. Special stitches and thread codes require manual entry. No automatic legend reading, deskew or encrypted PDF support. Large files can exceed memory. Split them first. Only manual marker charts retain cropped page images.
 
 For adjacent pages, choose a later page and enter the number of repeated stitches under Overlap. Right places it to the right of the previous included page. Below places it underneath. Check the combined grid size and fine-tune X and Y if needed. Page placement uses stitch counts even when printed page sizes differ.
 
@@ -17,7 +17,7 @@ If the same symbol appears as two groups, select the unwanted group, choose Edit
 The app does not send patterns to a server. Cross-device transfer is manual. Back up before you switch devices, restore the JSON on the other device, and keep working only on the newest copy to avoid divergent edits.
 
 FIND YOUR PLACE
-Select a thread and tap Next stitch. The outlined square is the next unfinished stitch in row order. Next wraps around and returns you to Mark mode without completing anything. Tap the outlined square after stitching. Chart tools lets you save the current square for that thread with Park here. Select that thread later and choose Return to pin.
+Select a thread and tap Next stitch. The outlined square is the next unfinished full cross in row order. Next wraps around and returns you to Mark mode without completing anything. Tap the outlined square after stitching. Chart tools lets you save the current square for that thread with Park here. Select that thread later and choose Return to pin.
 
 Use Chart tools to turn on high contrast or enter a working rectangle. The first column and row are numbered from 1. Mark, Run, Fix and Next stay inside the area. Whole chart removes that restriction. Review and whole-thread corrections apply across the project.
 
@@ -27,8 +27,29 @@ Review appears for a symbol seen only once, a weak visual match or an overlap wh
 For a difficult scan choose Use manual markers after setting the grid. This keeps cropped pages in your local project and private backups. Tap any square to toggle a translucent marker. Mark counts are available but the total number of stitches is unknown. Images can use substantial storage.
 
 JOURNAL
-Open Journal to see today's net completed stitches. Reversing a mark removes it from the day it was made. Older backups keep undated marks. Session pace counts net marks since opening the project, including idle time. The estimated finish date uses up to seven local calendar days, starting with the first marked day in that window. It requires marks on at least two dates and assumes the same pace continues.
+Open Journal to see today's net completed stitches. Reversing a mark removes it from the day it was made. Older backups keep undated marks. Session pace counts net marks since opening the project, including idle time. Each partial, line segment and knot counts as one task, regardless of length. The estimated finish date uses up to seven local calendar days, starting with the first marked day in that window. It requires marks on at least two dates and assumes the same pace continues.
 
 Thread stash records skeins set aside for this project. Use Edit thread first to assign floss codes from your pattern. Enter stitches per inch (not necessarily fabric count), strand count and extra allowance. The shopping list estimates whole skeins to buy after subtracting what you own. It treats each symbol separately and uses the entire chart, including completed stitches. The estimate assumes two diagonals and two stitch widths of travel, six strands per 8 m skein. Long jumps, tails, blends and individual technique can change actual use. Check the original key before buying.
 
 Preview shows completed squares in your assigned colors and saves a PNG. It does not include printed symbols. Manual overlays support activity tracking only. Backups include all project settings and any cropped images. Keep them private.
+
+MAP YOUR THREAD KEY
+Select a symbol at the top, choose Edit thread and enter the brand and number as printed, for example DMC 310. Choose a color. An optional custom symbol replaces the sample on the chart. Leave it empty to use the original again. Use + Thread to add missing entries. Move stitches reassigns the selected group's full crosses and details to another thread. Undo reverses the move. The empty thread and its assigned skeins remain available. Review any unmapped entries before shopping. Recognition does not identify floss numbers, stitches other than full crosses, or the orientation of fractional stitches.
+
+MANUAL DETAILS
+On an interactive project, select a thread, zoom in and tap Special below the chart. Use the menu above the chart. Details are a separate layer. A full cross stays underneath unless you first select All and clear the square with Fix.
+
+• Half cross: choose the diagonal and tap a square.
+• Quarter cross: tap inside the desired quarter near its corner. You can draw different quarters in the same square.
+• Backstitch: tap a grid intersection, then the other end. Cancel line abandons the first tap. Each segment counts once, regardless of length.
+• Knot: tap a square to add a knot in its center.
+
+Use Mark or unmark a detail in the Special menu to tap a line or knot after stitching it. A tick means done. For overlapping marks use the chooser. Use Remove a detail to erase one. Undo reverses the last edit or mark. Return to Mark below the chart to work on full crosses. Next stitch navigates full crosses only. Thread filters and the working rectangle also apply to special stitches. Manual marker charts and the practice sampler have a simpler tool set.
+
+REPORT AND SUPPLIES
+Journal shows counts by type. Print progress report opens the browser's print control where available. Use Preview to save a PNG separately. In Thread stash enter stitches per inch and a border in inches per side to estimate the cut size. The estimate assumes the grid fills the fabric and does not add shrinkage. Extra floss allowance is separate. Partial stitches use their diagonal length plus one stitch width, backstitch twice its length and knots five widths. Check the designer's requirements before buying.
+
+Projects → Shared stash combines the checked projects on this device. Deselect any duplicate versions. Matching thread names are compared without case or extra spaces. Always include brand and code. Unmapped groups are excluded. Enter spare skeins here only once. The app deducts quantities reserved in each project's journal before deducting shared spares from the combined shortfall. It never automatically reduces stock as you stitch. The project journal's own list uses only the skeins set aside there.
+
+MOVE BETWEEN DEVICES
+Back up all includes shared stock. Export chart and Share a copy (if available) send just one project. Keep copies private. Restore backup creates new projects and appends a number to duplicate names. It adds missing stock codes but keeps the existing amount for any code already present. There is no automatic merging of progress. Continue from one latest copy. Automatic synchronization would require a shared service or simultaneous device connection and conflict handling. No account or backend is used here.
