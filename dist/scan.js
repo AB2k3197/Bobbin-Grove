@@ -88,12 +88,15 @@ export function read(c, g, threads, cells) {
     data = c.getImageData(0, 0, w, h).data;
   let dx = (g.right - g.left) / g.cols,
     dy = (g.bottom - g.top) / g.rows;
+  const samples = new Uint16Array(48 * 48);
   for (let y = 0; y < g.rows; y++)
     for (let x = 0; x < g.cols; x++) {
       let vec = Array(144).fill(0),
         sum = [0, 0, 0],
         count = 0,
-        ink = 0;
+        ink = 0,
+        sx = 0,
+        sy = 0;
       for (let j = 0; j < 48; j++)
         for (let i = 0; i < 48; i++) {
           let p =
@@ -102,13 +105,26 @@ export function read(c, g, threads, cells) {
               Math.floor(g.left + (x + 0.14 + (0.72 * (i + 0.5)) / 48) * dx));
           let a = 255 - Math.min(data[p], data[p + 1], data[p + 2]);
           if (a > 48) {
-            vec[Math.floor(j / 4) * 12 + Math.floor(i / 4)] += 1 / 16;
+            samples[count] = j * 48 + i;
+            sx += i;
+            sy += j;
             count++;
             ink += a;
             for (let k = 0; k < 3; k++) sum[k] += data[p + k];
           }
         }
       if (count < 52 || ink < 7600) continue;
+      // Correct small registration shifts without centering intentionally offset marks.
+      const shift = (n) =>
+        Math.max(-2, Math.min(2, Math.round(23.5 - n / count)));
+      const ox = shift(sx),
+        oy = shift(sy);
+      for (let n = 0; n < count; n++) {
+        const i = (samples[n] % 48) + ox,
+          j = Math.floor(samples[n] / 48) + oy;
+        if (i >= 0 && j >= 0 && i < 48 && j < 48)
+          vec[Math.floor(j / 4) * 12 + Math.floor(i / 4)] += 1 / 16;
+      }
       let rgb = sum.map((a) => Math.round(a / count)),
         best = 0.14,
         t;

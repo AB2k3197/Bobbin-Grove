@@ -24,3 +24,13 @@ Official product descriptions informed the tasks, including page assembly, overl
 ## Mobile regression suite
 
 Install Python Playwright and Pillow, then run `python -m playwright install --with-deps chromium webkit` and `python mobile.py` from the repository root. By default it exercises the deployed public site with temporary empty profiles and the original fixtures only. Override GROVE_URL with a local test address ending in a slash. Chromium tests simulated offline mode and two simultaneous touch contacts. WebKit uses the iPad Pro 11 profile with an online reload. For a server-disconnect WebKit test run GROVE_PAUSE=1 with a local server you control and follow the prompts. Browser engine testing does not certify hardware installation, memory limits or iPadOS offline retention.
+
+## Start here
+
+[Open the app](https://bobbin-grove.optimisticbeach9.chatgpt.site/) and choose **Try a sample**. It resets when you leave practice and is excluded from backups. See the [one-minute walkthrough](dist/start.txt). Use a single installation as your primary copy. Each host, device or browser profile has separate storage. Transfer by exporting and restoring a JSON backup.
+
+## Scan and first-run tests
+
+Run `python usability.py` for the live site or set GROVE_URL=https://grove.test/ to run from local files using isolated browser routing. The supplied scanned.pdf contains two differently sized JPEG scans, five drawn symbols, three overlapping columns, 518 stitches and 185 blanks. Regenerate with `python scans.py`. The tests compare the exported result cell by cell, exercise whole-group correction and undo, and verify that the practice sampler never becomes a project.
+
+WebKit 26.5 in the iPad Pro profile initially gave an internal navigation error when the Playwright offline switch was enabled. In a separate test the public app was loaded normally, then network transport to the site was cut after its worker took control. An uncached request failed while reload, first-time PDF and image imports, marking, undo and local progress worked. Host-injected network scripts failed while offline without preventing chart use. This isolates the observed failure to the simulation in this environment. Physical iPadOS testing is still recommended.

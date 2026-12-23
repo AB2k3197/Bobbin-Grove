@@ -9,3 +9,9 @@ Select a thread to highlight and lock marking to its cells. Swipe sideways throu
 Projects save in browser storage. Switching browsers or installing may create separate storage. Export chart or Back up all regularly and before clearing data. Transfer JSON privately and choose Restore backup to add copies. No automatic sync or conflict merging. Backups contain chart data and symbol samples. Keep them private. Avoid editing the same project in multiple tabs.
 
 Recognition estimates repeated shapes and ink colors, not brand codes. Similar symbols can merge and scans may split symbols. No partial stitches, backstitch, automatic legend reading, deskew or encrypted PDF support. Large files can exceed memory. Split them first. Original pages are discarded after conversion.
+
+For adjacent pages, choose a later page and enter the number of repeated stitches under Overlap. Right places it to the right of the previous included page. Below places it underneath. Check the combined grid size and fine-tune X and Y if needed. Page placement uses stitch counts even when printed page sizes differ.
+
+If the same symbol appears as two groups, select the unwanted group, choose Edit thread, select the destination and use Move stitches. This preserves progress and leaves the unused thread available. Undo reverses the move. Use Fix to correct individual errors. If a chart has been split into too many groups, check the crop and the alignment of every teal line before proceeding.
+
+The app does not send patterns to a server. Cross-device transfer is manual. Back up before you switch devices, restore the JSON on the other device, and keep working only on the newest copy to avoid divergent edits.

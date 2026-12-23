@@ -1,3 +1,4 @@
+let practicing = false;
 import { detect, read, raster } from "./scan.js";
 const $ = (id) => document.getElementById(id),
   view = $("view"),
@@ -35,6 +36,10 @@ function transaction(action, arg) {
 }
 function save() {
   let n = ++revision;
+  if (practicing) {
+    $("note").textContent = "Practice · resets when you leave";
+    return;
+  }
   if ($("note")) $("note").textContent = "Saving…";
   project.updated = Date.now();
   transaction("put", project)
@@ -75,9 +80,10 @@ $("home").onclick = library;
 async function library() {
   watch?.disconnect();
   project = null;
+  window.scrollTo(0, 0);
   let list = await transaction("getAll");
   view.innerHTML =
-    '<article><div><small>Stitch journal</small><h1>Pick up a thread</h1><p>Bring a chart to life, one stitch at a time. Your patterns stay on this device.</p><div class=row><button class=primary id=start>＋ Import chart</button><button id=sample>Try a pattern</button></div></div><img src=garden.png alt=""></article><h2>My projects</h2><div id=cards></div><p class=row><button id=backup>Back up all</button><button id=load>Restore backup</button></p>';
+    '<article><div><small>Stitch journal</small><h1>Pick up a thread</h1><p>New here? Try the flowers first. No file needed.</p><div class=row><button class=primary id=sample>Try a sample</button><button id=start>＋ Import chart</button></div></div><img src=garden.png alt=""></article><details class=help><summary>Start here · How to stitch, install and back up</summary><ol><li>Choose <strong>Try a sample</strong> for a practice chart. Tap a thread name to highlight its symbols. Tap All to see every thread.</li><li>In Mark mode, tap a matching square when you finish a stitch. A tick means done. Tap it again or choose Undo to reverse a mark. Pinch to zoom and drag to move. Fit brings the whole chart back.</li><li>Return to Projects and choose Import chart for your own PDF or picture. Check the grid, then choose Create project. Edits save on this device.</li></ol><p><strong>Install</strong> on an iPad with Safari → Share → Add to Home Screen. On Android use Chrome → Menu → Install app or Add to Home screen. Open the installed app online first and wait for Ready offline before importing your chart.</p><p><strong>Keep a copy.</strong> Choose Back up all, then save the file somewhere safe. Restore backup adds copies of your projects. Devices do not sync automatically.</p></details><h2>My projects</h2><div id=cards></div><p class=row><button id=backup>Back up all</button><button id=load>Restore backup</button></p>';
   $("start").onclick = () => $("files").click();
   $("sample").onclick = async () => {
     let img = new Image();
@@ -109,12 +115,13 @@ async function library() {
           });
         p.cells[x + "," + y] = colors[color];
       }
-    editor(p);
+    editor(p, true);
   };
   $("backup").onclick = () => download(list);
   $("load").onclick = () => $("restore").click();
   if (!list.length)
-    $("cards").innerText = "Start with a PDF, an image or our flower sampler.";
+    $("cards").innerText =
+      "Your own charts will appear here. The practice sample stays separate.";
   for (let p of list.sort((a, b) => b.updated - a.updated)) {
     let b = document.createElement("button");
     b.className = "card";
@@ -223,13 +230,15 @@ function setup(pages, name) {
     pages
       .map((_, i) => '<option value="' + i + '">Page ' + (i + 1) + "</option>")
       .join("") +
-    "</select><button id=skip></button><button id=stack>Stack included</button></p><canvas id=preview></canvas><div id=fields></div><p>Match the teal grid to the chart using pixel edges. X and Y are stitch offsets from the top left. For a two-column overlap, set page 2 X to page 1 width minus two and Y to 0.</p><button class=primary id=build>Create project</button>";
+    "</select><button id=skip></button><button id=stack>Stack included</button></p><canvas id=preview></canvas><div id=fields></div><section id=placement hidden><p>Join to the previous included page</p><div class=row><label>Overlap (stitches)<input type=number min=0 value=0 id=overlap></label><button id=right>Right →</button><button id=below>Below ↓</button></div></section><p id=extent></p><p>Match the teal grid to the chart using pixel edges. X and Y are stitch offsets from the top left. For a two-column overlap, set page 2 X to page 1 width minus two and Y to 0.</p><button class=primary id=build>Create project</button>";
   let page,
     c,
     token = 0;
   async function load() {
     let n = ++token;
     page = pages[+$("page").value];
+    $("fields").replaceChildren();
+    $("placement").hidden = true;
     let img = new Image();
     img.src = page.src;
     await img.decode();
@@ -238,6 +247,7 @@ function setup(pages, name) {
     c.canvas.width = img.width;
     c.canvas.height = img.height;
     c.drawImage(img, 0, 0);
+    $("placement").hidden = page.skip || !previous();
     $("skip").textContent = page.skip ? "Include page" : "Exclude page";
     $("fields").replaceChildren();
     for (let [k, v] of Object.entries(page.grid)) {
@@ -258,7 +268,40 @@ function setup(pages, name) {
     }
     draw();
   }
+  function previous() {
+    return pages
+      .slice(0, +$("page").value)
+      .reverse()
+      .find((a) => !a.skip)?.grid;
+  }
+  function join(horizontal) {
+    const prior = previous(),
+      g = page.grid,
+      n = $("overlap").valueAsNumber;
+    if (!prior) return;
+    const max = horizontal
+      ? Math.min(g.cols, prior.cols)
+      : Math.min(g.rows, prior.rows);
+    if (!Number.isInteger(n) || n < 0 || n >= max)
+      return alert("Use an overlap from 0 to " + (max - 1) + " stitches.");
+    g.x = prior.x + (horizontal ? prior.cols - n : 0);
+    g.y = prior.y + (horizontal ? 0 : prior.rows - n);
+    load();
+  }
+  $("right").onclick = () => join(true);
+  $("below").onclick = () => join(false);
   function draw() {
+    let width = 0,
+      height = 0,
+      included = 0;
+    for (const { grid: g, skip } of pages)
+      if (!skip) {
+        width = Math.max(width, g.x + g.cols);
+        height = Math.max(height, g.y + g.rows);
+        included++;
+      }
+    $("extent").textContent =
+      included + " included · Combined grid " + width + " × " + height;
     let a = $("preview"),
       ctx = a.getContext("2d"),
       { left, right, top, bottom, cols, rows } = page.grid;
@@ -337,12 +380,14 @@ function setup(pages, name) {
     }
   };
 }
-function editor(p) {
+function editor(p, practice = false) {
+  window.scrollTo(0, 0);
   project = p;
+  practicing = practice;
   view.innerHTML =
     "<div class=row><h2 id=title>" +
     esc(p.name) +
-    '</h2><span id=note></span></div><div id=stats></div><nav id=threads aria-label="Filter by thread"></nav><div class=row><button id=edit>Edit thread</button><button id=new>＋ Thread</button><button id=fit>Fit</button><button id=minus>−</button><button id=plus>＋</button></div><canvas id=board aria-label="Stitch chart"></canvas><nav id=modes></nav><div id=hint></div><details><summary>Project details & backup</summary><div id=counts></div><p class=row><button id=export>Export chart</button><button id=rename>Rename</button><button id=delete>Delete</button></p></details><dialog id=dialog><h2>Thread key</h2><label>Name or floss code<input id=code maxlength=80></label><p><label>Thread color<input id=color type=color style="width:120px;padding:3px"></label></p><button id=cancel>Cancel</button> <button class=primary id=apply>Apply</button></dialog>';
+    '</h2><span id=note></span></div><div id=coach role=status hidden></div><div id=stats></div><nav id=threads aria-label="Filter by thread"></nav><div class=row><button id=edit>Edit thread</button><button id=new>＋ Thread</button><button id=fit>Fit</button><button id=minus>−</button><button id=plus>＋</button></div><canvas id=board aria-label="Stitch chart"></canvas><nav id=modes></nav><div id=hint></div><details><summary>Project details & backup</summary><div id=counts></div><p class=row><button id=export>Export chart</button><button id=rename>Rename</button><button id=delete>Delete</button></p></details><dialog id=dialog><h2>Thread key</h2><label>Name or floss code<input id=code maxlength=80></label><p><label>Thread color<input id=color type=color style="width:120px;padding:3px"></label></p><section id=group hidden><label>Reassign all these stitches<select id=target></select></label><p><button id=move>Move stitches</button></p></section><button id=cancel>Cancel</button> <button class=primary id=apply>Apply</button></dialog>';
   const a = $("board"),
     ctx = a.getContext("2d"),
     points = new Map(),
@@ -356,7 +401,24 @@ function editor(p) {
     h,
     tap,
     images = {};
+  if (practice) {
+    $("coach").hidden = false;
+    $("board").classList.add("practice");
+    view.querySelector("details").hidden = true;
+    $("edit").hidden = $("new").hidden = true;
+  }
+  function coach() {
+    if (!practice) return;
+    $("coach").textContent = Object.keys(p.done).length
+      ? "3 of 3 · A tick means done. Try Undo below the chart, or choose Projects to finish practice."
+      : active
+        ? "2 of 3 · Tap a bright " +
+          p.threads[active - 1].name +
+          " square to mark a stitch. The faded squares are locked."
+        : "1 of 3 · Tap Poppy below to highlight its stitches. Swipe the thread names for more colors.";
+  }
   function palette() {
+    coach();
     let pos = $("threads").scrollLeft;
     $("threads").innerHTML =
       "<button>All</button>" +
@@ -384,6 +446,35 @@ function editor(p) {
   function details(t) {
     $("code").value = t?.name || "";
     $("color").value = t?.color || "#bd5738";
+    const keys = t
+      ? Object.keys(p.cells).filter((k) => p.cells[k] === t.id)
+      : [];
+    $("group").hidden = !keys.length || p.threads.length < 2;
+    $("target").replaceChildren(
+      ...p.threads.filter((u) => u !== t).map((u) => new Option(u.name, u.id)),
+    );
+    $("move").onclick = () => {
+      const dest = +$("target").value;
+      if (
+        !dest ||
+        !keys.length ||
+        !confirm(
+          "Move " +
+            keys.length +
+            " stitches to " +
+            p.threads[dest - 1].name +
+            "? Completion marks stay in place.",
+        )
+      )
+        return;
+      history.push(keys.map((k) => [k, t.id, p.done[k]]));
+      if (history.length > 200) history.shift();
+      for (const k of keys) p.cells[k] = dest;
+      active = dest;
+      $("dialog").close();
+      palette();
+      update();
+    };
     $("dialog").showModal();
     $("apply").onclick = () => {
       if (!t) {
@@ -416,6 +507,7 @@ function editor(p) {
   };
   $("export").onclick = () => download([p]);
   function update() {
+    coach();
     $("stats").innerHTML = stats(p);
     let counts = p.threads.map(() => [0, 0]);
     for (let k in p.cells) {
@@ -627,7 +719,9 @@ function editor(p) {
   };
   function modes() {
     $("modes").replaceChildren();
-    for (let name of ["Mark", "Run", "Fix", "Undo"]) {
+    for (let name of practice
+      ? ["Mark", "Undo"]
+      : ["Mark", "Undo", "Run", "Fix"]) {
       let b = document.createElement("button");
       b.textContent = name;
       b.classList.toggle("on", mode === name);
@@ -652,7 +746,7 @@ function editor(p) {
         ? "Tap to replace with the selected thread. All clears the cell."
         : mode === "Run"
           ? "Tap to finish a horizontal run of matching stitches."
-          : "Tap to toggle. Drag to pan or pinch to zoom.";
+          : "Tap a square to mark or unmark it. Drag to move. Pinch to zoom.";
   }
   for (let t of p.threads)
     if (t.thumb) {

@@ -241,6 +241,41 @@
     dialog::backdrop {
       background: #14302b88;
     }
+    #coach,
+    .help[open] {
+      padding: 12px 16px;
+      background: #e6ebd7;
+      border-radius: 14px;
+      margin: 8px 0;
+    }
+    .help summary {
+      font-weight: 600;
+    }
+    .help li {
+      margin: 9px 0;
+    }
+    #board.practice {
+      height: min(40dvh, 92vw);
+    }
+    #modes button,
+    #plus,
+    #minus,
+    #fit {
+      min-width: 46px;
+    }
+    #modes button:nth-child(2) {
+      border-color: #995438;
+      color: #803d23;
+    }
+    #placement input {
+      width: 120px;
+    }
+    #placement label {
+      font-size: 12px;
+    }
+    #fields label {
+      font-size: 13px;
+    }
   </style>
   <header>
     <div class="row">
@@ -251,6 +286,7 @@
   <main id="view"></main>
   <footer>
     <span id="offline">Checking offline files…</span> ·
+    <a href="start.txt">Start here</a> ·
     <a href="guide.txt">Guide & installation</a> · <a href="LICENSE">MIT</a> ·
     <a href="source.zip" download>Source code</a>
   </footer>
