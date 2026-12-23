@@ -1,0 +1,33 @@
+name: Import Bobbin Grove history
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/import.yml]
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify and merge the original nine commits
+        shell: bash
+        run: |
+          set -eu
+          test -f Bobbin-Grove.bundle || exit 0
+          test "$(git ls-files | wc -l)" -eq 2
+          rev=4131eb554f7751f55216038d4d4a40e77da72f29
+          git bundle verify Bobbin-Grove.bundle
+          git fetch ./Bobbin-Grove.bundle refs/heads/main
+          test "$(git rev-parse FETCH_HEAD)" = "$rev"
+          git config user.name 'Bobbin Grove'
+          git config user.email dev@example.invalid
+          git merge --allow-unrelated-histories --no-commit -s ours "$rev"
+          git checkout "$rev" -- .
+          git rm Bobbin-Grove.bundle
+          git commit -m 'Publish the complete Bobbin Grove source and original history'
+          pages=$(git commit-tree "$rev:dist" -m 'Publish static app for GitHub Pages')
+          git push --atomic origin HEAD:refs/heads/main "$pages:refs/heads/gh-pages"
