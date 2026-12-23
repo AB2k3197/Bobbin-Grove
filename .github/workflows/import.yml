@@ -1,4 +1,4 @@
-name: Publish chart tools and journal
+name: Publish manual details and shared stash
 on:
   push:
     branches: [main]
@@ -19,19 +19,19 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test -f ChartTools.bundle || exit 0
-          rev=0d89b91fccf38b58facea9746becce9cedb06a54
-          git bundle verify ChartTools.bundle
-          git fetch ./ChartTools.bundle refs/heads/main
+          test -f ManualDetails.bundle || exit 0
+          rev=9599d1eddbb3ab3423dda9a3ba93b37bba9535a7
+          git bundle verify ManualDetails.bundle
+          git fetch ./ManualDetails.bundle refs/heads/main
           test "$(git rev-parse FETCH_HEAD)" = "$rev"
           git config user.name 'Bobbin Grove'
           git config user.email dev@example.invalid
           git merge --no-commit --no-ff "$rev"
-          git rm ChartTools.bundle
+          git rm ManualDetails.bundle
           git rm --ignore-unmatch .openai/hosting.json
-          git commit -m 'Release chart tools, thread inventory and project journal'
+          git commit -m 'Release manual stitch editing and shared supplies'
           test "$(git rev-parse HEAD:dist)" = "$(git rev-parse "$rev:dist")"
-          pages=$(git commit-tree "$rev:dist" -p origin/gh-pages -m 'Publish chart tools and journal')
+          pages=$(git commit-tree "$rev:dist" -p origin/gh-pages -m 'Publish manual details and shared stash')
           git push --atomic origin HEAD:refs/heads/main "$pages:refs/heads/gh-pages"
           echo 'updated=yes' >> "$GITHUB_OUTPUT"
       - name: Request Pages rebuild
