@@ -15,3 +15,13 @@ For adjacent pages, choose a later page and enter the number of repeated stitche
 If the same symbol appears as two groups, select the unwanted group, choose Edit thread, select the destination and use Move stitches. This preserves progress and leaves the unused thread available. Undo reverses the move. Use Fix to correct individual errors. If a chart has been split into too many groups, check the crop and the alignment of every teal line before proceeding.
 
 The app does not send patterns to a server. Cross-device transfer is manual. Back up before you switch devices, restore the JSON on the other device, and keep working only on the newest copy to avoid divergent edits.
+
+FIND YOUR PLACE
+Select a thread and tap Next stitch. The outlined square is the next unfinished stitch in row order. Next wraps around and returns you to Mark mode without completing anything. Tap the outlined square after stitching. Chart tools lets you save the current square for that thread with Park here. Select that thread later and choose Return to pin.
+
+Use Chart tools to turn on high contrast or enter a working rectangle. The first column and row are numbered from 1. Mark, Run, Fix and Next stay inside the area. Whole chart removes that restriction. Review and whole-thread corrections apply across the project.
+
+REVIEW AN IMPORT
+Review appears for a symbol seen only once, a weak visual match or an overlap where two filled symbols differ. These are clues, not a guarantee. Compare with your paper or PDF. Choose Looks right or assign a different thread or Blank. Undo reverses reassignment. Up to 64 uncertain cells have individual source images. Other checks show the assigned group's sample. Use Fix to correct missed cells.
+
+For a difficult scan choose Use manual markers after setting the grid. This keeps cropped pages in your local project and private backups. Tap any square to toggle a translucent marker. Mark counts are available but the total number of stitches is unknown. Images can use substantial storage.

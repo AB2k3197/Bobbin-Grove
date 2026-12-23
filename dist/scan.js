@@ -83,7 +83,7 @@ export function detect(c) {
     [top, bottom, rows] = axis(ys);
   return { left, right, top, bottom, cols, rows, x: 0, y: 0 };
 }
-export function read(c, g, threads, cells) {
+export function read(c, g, threads, cells, review) {
   let { width: w, height: h } = c.canvas,
     data = c.getImageData(0, 0, w, h).data;
   let dx = (g.right - g.left) / g.cols,
@@ -138,6 +138,13 @@ export function read(c, g, threads, cells) {
           t = item;
         }
       }
+      const key=x+g.x+","+(y+g.y);
+      const weak=t&&best>0.098;
+      function thumbnail(){
+        const clip=canvas(44,44)
+        clip.drawImage(c.canvas,g.left+(x+.1)*dx,g.top+(y+.1)*dy,.8*dx,.8*dy,0,0,44,44)
+        return clip.canvas.toDataURL()
+      }
       if (!t) {
         if (threads.length >= 512)
           throw Error(
@@ -166,6 +173,12 @@ export function read(c, g, threads, cells) {
         };
         threads.push(t);
       }
-      cells[x + g.x + "," + (y + g.y)] = t.id;
+      const conflict=cells[key]&&cells[key]!==t.id
+      if(conflict||weak){
+        const reason=conflict?"Pages disagree. Earlier page used thread "+cells[key]:"Weak symbol match"
+        review[key]={reason}
+        if(Object.keys(review).length<=64)review[key].thumb=thumbnail()
+      }
+      cells[key] = t.id;
     }
 }
