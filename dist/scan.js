@@ -1,0 +1,67 @@
+export async function raster(file,add){
+ if(/pdf$/i.test(file.name)){
+ const pdf=await import('./pdf.min.mjs')
+ pdf.GlobalWorkerOptions.workerSrc=new URL('pdf.worker.min.mjs',import.meta.url).href
+ const doc=await pdf.getDocument({data:await file.arrayBuffer(),isEvalSupported:false}).promise
+ try{for(let n=1;n<=doc.numPages;n++){
+ let page=await doc.getPage(n),v=page.getViewport({scale:1})
+ const viewport=page.getViewport({scale:2600/Math.max(v.width,v.height)})
+ let c=canvas(viewport.width,viewport.height)
+ await page.render({canvasContext:c,viewport}).promise
+ await add(c);page.cleanup()
+ }}finally{await doc.destroy()}
+ }else{
+ const img=await createImageBitmap(file),s=Math.min(1,3000/Math.max(img.width,img.height)),c=canvas(img.width*s,img.height*s)
+ c.drawImage(img,0,0,c.canvas.width,c.canvas.height);img.close();await add(c)
+ }
+}
+function canvas(w,h){
+ let a=document.createElement('canvas');a.width=w;a.height=h
+ let c=a.getContext('2d',{willReadFrequently:true});c.fillStyle='white';c.fillRect(0,0,w,h);return c
+}
+export function detect(c){
+ const {width:w,height:h}=c.canvas,data=c.getImageData(0,0,w,h).data,xs=new Uint32Array(w),ys=new Uint32Array(h)
+ for(let i=0;i<w*h;i++)if(data[4*i]+data[4*i+1]+data[4*i+2]<720){xs[i%w]++;ys[Math.floor(i/w)]++}
+ function axis(a){
+ let peaks=[],limit=Math.max(...a)*.64
+ for(let i=0;i<a.length;i++)if(a[i]>limit){let start=i;while(a[i+1]>limit)i++;peaks.push(Math.round((start+i)/2))}
+ let best=[0,a.length,20],score=0
+ for(let i=0;i<peaks.length-2;i++){
+ let step=peaks[i+1]-peaks[i];if(step<5)continue
+ let j=i+1
+ while(j+1<peaks.length&&Math.abs(peaks[j+1]-peaks[j]-step)<=Math.max(2,.12*step))j++
+ if(j-i>score&&j-i>=2){best=[peaks[i],peaks[j],j-i];score=j-i}
+ }
+ return best
+ }
+ let [left,right,cols]=axis(xs),[top,bottom,rows]=axis(ys)
+ return {left,right,top,bottom,cols,rows,x:0,y:0}
+}
+export function read(c,g,threads,cells){
+ let {width:w,height:h}=c.canvas,data=c.getImageData(0,0,w,h).data
+ let dx=(g.right-g.left)/g.cols,dy=(g.bottom-g.top)/g.rows
+ for(let y=0;y<g.rows;y++)for(let x=0;x<g.cols;x++){
+ let vec=Array(64).fill(0),sum=[0,0,0],count=0,ink=0
+ for(let j=0;j<24;j++)for(let i=0;i<24;i++){
+ let p=4*(Math.floor(g.top+(y+.14+.72*(j+.5)/24)*dy)*w+Math.floor(g.left+(x+.14+.72*(i+.5)/24)*dx))
+ let a=255-Math.min(data[p],data[p+1],data[p+2])
+ if(a>48){vec[Math.floor(j/3)*8+Math.floor(i/3)]+=1/9;count++;ink+=a;for(let k=0;k<3;k++)sum[k]+=data[p+k]}
+ }
+ if(count<13||ink<1900)continue
+ let rgb=sum.map(a=>Math.round(a/count)),best=.27,t
+ for(let item of threads){
+ let diff=0
+ for(let k=0;k<64;k++)diff+=(item.vec[k]-vec[k])**2
+ diff/=Math.max(count,item.count)/9
+ diff+=rgb.reduce((s,v,i)=>s+((v-item.rgb[i])/160)**2,0)
+ if(diff<best){best=diff;t=item}
+ }
+ if(!t){
+ if(threads.length>=512)throw Error('Too many symbol groups. Check the crop or try a cleaner image.')
+ let thumb=canvas(44,44);thumb.drawImage(c.canvas,g.left+(x+.1)*dx,g.top+(y+.1)*dy,.8*dx,.8*dy,0,0,44,44)
+ t={id:threads.length+1,name:'Thread '+(threads.length+1),vec,count,rgb,color:'#'+rgb.map(v=>v.toString(16).padStart(2,'0')).join(''),thumb:thumb.canvas.toDataURL()}
+ threads.push(t)
+ }
+ cells[(x+g.x)+','+(y+g.y)]=t.id
+ }
+}
