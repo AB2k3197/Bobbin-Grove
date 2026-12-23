@@ -18,7 +18,7 @@ export async function raster(file, add) {
         });
         let c = canvas(viewport.width, viewport.height);
         await page.render({ canvasContext: c, viewport }).promise;
-        await add(c);
+        await add(c, await legend(page,n).catch(() => []));
         page.cleanup();
       }
     } finally {
@@ -193,4 +193,37 @@ export function read(c, g, threads, cells, review) {
       }
       cells[key] = t.id;
     }
+}
+
+// Only read explicit brand + code pairs. Preserve leading zeros and page provenance.
+export async function legend(page, n) {
+  const rows = new Map(), found = [];
+  const {items} = await page.getTextContent();
+  if (items.length > 30000) return [];
+  for (const item of items) {
+    if (!item.str?.trim() || item.transform[1] || item.transform[2]) continue;
+    const y = Math.round(item.transform[5] / 2);
+    if (!rows.has(y)) rows.set(y, []);
+    rows.get(y).push(item);
+  }
+  for (const row of rows.values()) {
+    let line = "", end = -Infinity;
+    for (const item of row.sort((a,b) => a.transform[4]-b.transform[4])) {
+      const x = item.transform[4];
+      line += (x-end > 48 ? "|" : x-end > 0.6 ? " " : "") + item.str;
+      end = x + item.width;
+    }
+    for (const field of line.split("|")) {
+      const matches = [...field.matchAll(/\b(DMC|Anchor)[ \t:#-]+(B5200|Blanc|Ecru|[0-9]{1,4})\b(?![ \t]*[.,/+-][0-9])/gi)];
+      for (const m of matches) {
+        if (/^0+$/.test(m[2]) || /^(?:strand|count|stitch|skein|cm|mm)/i.test(field.slice(m.index+m[0].length).trim())) continue;
+        const prefix = field.slice(0,m.index).trim();
+        const symbol = matches.length === 1 && /^\S$/u.test(prefix) ? prefix : "";
+        const code = (/dmc/i.test(m[1]) ? "DMC " : "Anchor ") + m[2];
+        found.push({code, symbol, page:n});
+        if (found.length === 256) return found;
+      }
+    }
+  }
+  return found;
 }

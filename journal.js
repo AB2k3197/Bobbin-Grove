@@ -57,7 +57,8 @@ export function journal(p, save) {
   p.dates ??= {};
   p.kinds ??= {};
   const start = performance.now(),
-    baseline = tally(p).done;
+    baseline = Object.keys(p.done).filter(k => p.dates[k]).length +
+      (p.special || []).filter(r => r.done && r.date).length;
   const modal = document.createElement("dialog");
   modal.id = "logbook";
   modal.innerHTML = `<div class=row><h2>Project journal</h2><button id=closeLog>Close</button></div>
@@ -128,7 +129,7 @@ export function journal(p, save) {
         else dates[r.date] = (dates[r.date] || 0) + 1;
       }
     const minutes = (performance.now() - start) / 60000,
-      n = count - baseline;
+      n = count - unknown - baseline;
     $("today").textContent = (dates[day()] || 0) + " stitched today";
     $("session").textContent =
       "Since opening this chart · " +
