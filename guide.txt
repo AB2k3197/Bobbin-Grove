@@ -1,0 +1,17 @@
+BOBBIN GROVE   /   A pocket guide
+
+Install while online. On Android open the site in Chrome and choose Install app or Add to Home screen. On iPad use Safari > Share > Add to Home Screen and open as web app. Launch the installed app online first. Wait for Ready offline. Check airplane mode before travelling.
+
+Use Import chart to choose one PDF or multiple images. For best results use sharp, upright charts with evenly spaced full grid lines. Exclude covers and legends. Stack included closes vertical gaps. Check the teal overlay on every page. Edges are measured in pixels from the top left. For horizontal joins use the same Y and increase X by the preceding page width in stitches minus repeated columns. Coordinates start at zero. Overlapping filled cells count once and the last filled symbol wins. Verify against the original before stitching. Reimport to change alignment.
+
+Select a thread to highlight and lock marking to its cells. Swipe sideways through long thread lists. Edit thread to enter a floss code and color from the original key. Tap to mark or unmark. Run finishes contiguous matching symbols in one row. Drag to move and pinch to zoom. Fit recenters. Fix replaces a cell with the selected thread or clears it with All, resetting its progress. Undo reverses up to 200 cell actions until you leave the chart.
+
+Projects save in browser storage. Switching browsers or installing may create separate storage. Export chart or Back up all regularly and before clearing data. Transfer JSON privately and choose Restore backup to add copies. No automatic sync or conflict merging. Backups contain chart data and symbol samples. Keep them private. Avoid editing the same project in multiple tabs.
+
+Recognition estimates repeated shapes and ink colors, not brand codes. Similar symbols can merge and scans may split symbols. No partial stitches, backstitch, automatic legend reading, deskew or encrypted PDF support. Large files can exceed memory. Split them first. Original pages are discarded after conversion.
+
+For adjacent pages, choose a later page and enter the number of repeated stitches under Overlap. Right places it to the right of the previous included page. Below places it underneath. Check the combined grid size and fine-tune X and Y if needed. Page placement uses stitch counts even when printed page sizes differ.
+
+If the same symbol appears as two groups, select the unwanted group, choose Edit thread, select the destination and use Move stitches. This preserves progress and leaves the unused thread available. Undo reverses the move. Use Fix to correct individual errors. If a chart has been split into too many groups, check the crop and the alignment of every teal line before proceeding.
+
+The app does not send patterns to a server. Cross-device transfer is manual. Back up before you switch devices, restore the JSON on the other device, and keep working only on the newest copy to avoid divergent edits.
