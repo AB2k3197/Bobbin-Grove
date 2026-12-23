@@ -34,3 +34,11 @@ Install Python Playwright and Pillow, then run `python -m playwright install --w
 Run `python usability.py` for the live site or set GROVE_URL=https://grove.test/ to run from local files using isolated browser routing. The supplied scanned.pdf contains two differently sized JPEG scans, five drawn symbols, three overlapping columns, 518 stitches and 185 blanks. Regenerate with `python scans.py`. The tests compare the exported result cell by cell, exercise whole-group correction and undo, and verify that the practice sampler never becomes a project.
 
 WebKit 26.5 in the iPad Pro profile initially gave an internal navigation error when the Playwright offline switch was enabled. In a separate test the public app was loaded normally, then network transport to the site was cut after its worker took control. An uncached request failed while reload, first-time PDF and image imports, marking, undo and local progress worked. Host-injected network scripts failed while offline without preventing chart use. This isolates the observed failure to the simulation in this environment. Physical iPadOS testing is still recommended.
+
+## Chart tools and journal release
+
+Next stitch walks unfinished cells in row order and honors thread and working-area filters. Park a location per thread, increase contrast, review unusual matches or switch to manual markers when setting up a tricky scan. The journal adds per-project skein counts, a downloadable estimated shopping list, local dated marks, session pace, a finish forecast and PNG progress export. See [instructions and estimate assumptions](dist/guide.txt).
+
+Existing version 1 JSON backups remain supported. No account or remote database is required. Use the same host each time. Backup transfer does not synchronize edits. Full crosses only. Automatic floss-key extraction, specialist chart formats, backstitch and advanced vector editing are outside this release.
+
+Run `python extras.py` for review, working areas, contrast, pins, journal, downloads and manual marker tests. The test uses the same environment overrides as usability.py. Run `node estimates.mjs` for estimate and version 1 compatibility checks.

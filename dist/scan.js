@@ -138,12 +138,22 @@ export function read(c, g, threads, cells, review) {
           t = item;
         }
       }
-      const key=x+g.x+","+(y+g.y);
-      const weak=t&&best>0.098;
-      function thumbnail(){
-        const clip=canvas(44,44)
-        clip.drawImage(c.canvas,g.left+(x+.1)*dx,g.top+(y+.1)*dy,.8*dx,.8*dy,0,0,44,44)
-        return clip.canvas.toDataURL()
+      const key = x + g.x + "," + (y + g.y);
+      const weak = t && best > 0.098;
+      function thumbnail() {
+        const clip = canvas(44, 44);
+        clip.drawImage(
+          c.canvas,
+          g.left + (x + 0.1) * dx,
+          g.top + (y + 0.1) * dy,
+          0.8 * dx,
+          0.8 * dy,
+          0,
+          0,
+          44,
+          44,
+        );
+        return clip.canvas.toDataURL();
       }
       if (!t) {
         if (threads.length >= 512)
@@ -173,11 +183,13 @@ export function read(c, g, threads, cells, review) {
         };
         threads.push(t);
       }
-      const conflict=cells[key]&&cells[key]!==t.id
-      if(conflict||weak){
-        const reason=conflict?"Pages disagree. Earlier page used thread "+cells[key]:"Weak symbol match"
-        review[key]={reason}
-        if(Object.keys(review).length<=64)review[key].thumb=thumbnail()
+      const conflict = cells[key] && cells[key] !== t.id;
+      if (conflict || weak) {
+        const reason = conflict
+          ? "Pages disagree. Earlier page used thread " + cells[key]
+          : "Weak symbol match";
+        review[key] = { reason };
+        if (Object.keys(review).length <= 64) review[key].thumb = thumbnail();
       }
       cells[key] = t.id;
     }

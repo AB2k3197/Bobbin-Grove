@@ -25,3 +25,10 @@ REVIEW AN IMPORT
 Review appears for a symbol seen only once, a weak visual match or an overlap where two filled symbols differ. These are clues, not a guarantee. Compare with your paper or PDF. Choose Looks right or assign a different thread or Blank. Undo reverses reassignment. Up to 64 uncertain cells have individual source images. Other checks show the assigned group's sample. Use Fix to correct missed cells.
 
 For a difficult scan choose Use manual markers after setting the grid. This keeps cropped pages in your local project and private backups. Tap any square to toggle a translucent marker. Mark counts are available but the total number of stitches is unknown. Images can use substantial storage.
+
+JOURNAL
+Open Journal to see today's net completed stitches. Reversing a mark removes it from the day it was made. Older backups keep undated marks. Session pace counts net marks since opening the project, including idle time. The estimated finish date uses up to seven local calendar days, starting with the first marked day in that window. It requires marks on at least two dates and assumes the same pace continues.
+
+Thread stash records skeins set aside for this project. Use Edit thread first to assign floss codes from your pattern. Enter stitches per inch (not necessarily fabric count), strand count and extra allowance. The shopping list estimates whole skeins to buy after subtracting what you own. It treats each symbol separately and uses the entire chart, including completed stitches. The estimate assumes two diagonals and two stitch widths of travel, six strands per 8 m skein. Long jumps, tails, blends and individual technique can change actual use. Check the original key before buying.
+
+Preview shows completed squares in your assigned colors and saves a PNG. It does not include printed symbols. Manual overlays support activity tracking only. Backups include all project settings and any cropped images. Keep them private.

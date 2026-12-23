@@ -1,4 +1,5 @@
-import {workstation,validExtras,reviewGroups} from "./stitch.js";
+import { day, journal } from "./journal.js";
+import { workstation, validExtras, reviewGroups } from "./stitch.js";
 let practicing = false;
 import { detect, read, raster } from "./scan.js";
 const $ = (id) => document.getElementById(id),
@@ -64,7 +65,7 @@ function download(list) {
 function stats(p) {
   const n = Object.keys(p.cells).length,
     d = Object.keys(p.done).length;
-  if(p.overlay)return d+" marked squares · Manual chart";
+  if (p.overlay) return d + " marked squares · Manual chart";
   return (
     d +
     " / " +
@@ -81,7 +82,8 @@ function stats(p) {
 $("home").onclick = library;
 async function library() {
   watch?.disconnect();
-  view.classList.remove("contrast"); project = null;
+  view.classList.remove("contrast");
+  project = null;
   window.scrollTo(0, 0);
   let list = await transaction("getAll");
   view.innerHTML =
@@ -163,7 +165,8 @@ $("restore").onchange = async (e) => {
     const nat = (n) => Number.isInteger(n) && n > 0 && n <= 10000;
     for (let p of list) {
       if (
-        !validExtras(p)||!nat(p.cols) ||
+        !validExtras(p) ||
+        !nat(p.cols) ||
         !nat(p.rows) ||
         typeof p.name !== "string" ||
         !Array.isArray(p.threads) ||
@@ -334,13 +337,16 @@ function setup(pages, name) {
     load();
   };
   load();
-  $("manual").onclick=()=>build(true)
-  $("build").onclick=()=>build(false)
-  async function build(manual){
+  $("manual").onclick = () => build(true);
+  $("build").onclick = () => build(false);
+  async function build(manual) {
     let p = fresh($("name").value.trim() || "Untitled chart");
-    p.review={};
-    if(manual){p.overlay=[];p.threads.push({id:1,name:"Marker",color:"#15795d"})}
-    $("manual").disabled=$("build").disabled = $("home").disabled = true;
+    p.review = {};
+    if (manual) {
+      p.overlay = [];
+      p.threads.push({ id: 1, name: "Marker", color: "#15795d" });
+    }
+    $("manual").disabled = $("build").disabled = $("home").disabled = true;
     try {
       for (let [i, a] of pages.entries()) {
         if (a.skip) continue;
@@ -365,11 +371,18 @@ function setup(pages, name) {
         ctx.canvas.width = img.width;
         ctx.canvas.height = img.height;
         ctx.drawImage(img, 0, 0);
-        if(manual){
-          ctx.canvas.width=right-left;ctx.canvas.height=bottom-top
-          ctx.drawImage(img,-left,-top)
-          p.overlay.push({x,y,cols,rows,src:ctx.canvas.toDataURL("image/jpeg",.92)})
-        }else read(ctx, g, p.threads, p.cells,p.review);
+        if (manual) {
+          ctx.canvas.width = right - left;
+          ctx.canvas.height = bottom - top;
+          ctx.drawImage(img, -left, -top);
+          p.overlay.push({
+            x,
+            y,
+            cols,
+            rows,
+            src: ctx.canvas.toDataURL("image/jpeg", 0.92),
+          });
+        } else read(ctx, g, p.threads, p.cells, p.review);
         ctx.canvas.width = 1;
         p.cols = Math.max(x + cols, p.cols);
         p.rows = Math.max(y + rows, p.rows);
@@ -385,11 +398,11 @@ function setup(pages, name) {
       editor(p);
     } catch (err) {
       alert(err.message);
-      $("manual").disabled=$("build").disabled = false;
+      $("manual").disabled = $("build").disabled = false;
     } finally {
       $("home").disabled = false;
     }
-  };
+  }
 }
 function editor(p, practice = false) {
   window.scrollTo(0, 0);
@@ -412,18 +425,44 @@ function editor(p, practice = false) {
     h,
     tap,
     images = {};
-  const desk=practice?null:workstation(p,{
-    save,paint, active:()=>active,
-    select(id){active=id;palette();paint()},
-    center(x,y){size=Math.max(size,48);tx=w/2-size*(x+.5);ty=h/2-size*(y+.5);paint();a.scrollIntoView({block:"nearest"})},
-    setMode(name){mode=name;modes()},
-    changeCell(k,id,flag){
-      history.push([[k,p.cells[k],p.done[k],flag]])
-      if(id)p.cells[k]=id;else {delete p.cells[k];delete p.done[k]}
-      update()
-    }
-  });
-  if(p.overlay){$("edit").hidden=$("new").hidden=true}
+  const desk = practice
+    ? null
+    : workstation(p, {
+        save,
+        paint,
+        active: () => active,
+        select(id) {
+          active = id;
+          palette();
+          paint();
+        },
+        center(x, y) {
+          size = Math.max(size, 48);
+          tx = w / 2 - size * (x + 0.5);
+          ty = h / 2 - size * (y + 0.5);
+          paint();
+          a.scrollIntoView({ block: "nearest" });
+        },
+        setMode(name) {
+          mode = name;
+          modes();
+        },
+        changeCell(k, id, flag) {
+          history.push([[k, p.cells[k], p.done[k], flag, p.dates[k]]]);
+          if (id) p.cells[k] = id;
+          else {
+            delete p.cells[k];
+            delete p.done[k];
+            delete p.dates[k];
+          }
+          update();
+        },
+      });
+  if (p.overlay) {
+    $("edit").hidden = $("new").hidden = true;
+  }
+  p.dates ??= {};
+  if (!practice) journal(p, save);
   if (practice) {
     $("coach").hidden = false;
     $("board").classList.add("practice");
@@ -458,7 +497,8 @@ function editor(p, practice = false) {
     Array.from($("threads").children).forEach((b, i) => {
       b.classList.toggle("on", i === active);
       b.onclick = () => {
-        desk?.reset();active = i;
+        desk?.reset();
+        active = i;
         palette();
         paint();
       };
@@ -490,7 +530,7 @@ function editor(p, practice = false) {
         )
       )
         return;
-      history.push(keys.map((k) => [k, t.id, p.done[k]]));
+      history.push(keys.map((k) => [k, t.id, p.done[k], null, p.dates[k]]));
       if (history.length > 200) history.shift();
       for (const k of keys) p.cells[k] = dest;
       active = dest;
@@ -530,7 +570,8 @@ function editor(p, practice = false) {
   };
   $("export").onclick = () => download([p]);
   function update() {
-    coach();desk?.refresh();
+    coach();
+    desk?.refresh();
     $("stats").innerHTML = stats(p);
     let counts = p.threads.map(() => [0, 0]);
     for (let k in p.cells) {
@@ -571,7 +612,8 @@ function editor(p, practice = false) {
   }
   function paint() {
     if (!w) return;
-    ctx.clearRect(0, 0, w, h);desk?.backdrop(ctx,tx,ty,size);
+    ctx.clearRect(0, 0, w, h);
+    desk?.backdrop(ctx, tx, ty, size);
     ctx.font = "bold " + size * 0.56 + "px system-ui";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
@@ -586,8 +628,12 @@ function editor(p, practice = false) {
         t = p.threads[id - 1];
       if (!t) return;
       ctx.globalAlpha = active && active !== id ? 0.15 : 1;
-      if(p.overlay){ctx.fillStyle="#00b96d88";ctx.fillRect(u,v,size,size);return}
-      ctx.fillStyle = p.contrast?(p.done[key]?"#111":"#ffde34"):t.color;
+      if (p.overlay) {
+        ctx.fillStyle = "#00b96d88";
+        ctx.fillRect(u, v, size, size);
+        return;
+      }
+      ctx.fillStyle = p.contrast ? (p.done[key] ? "#111" : "#ffde34") : t.color;
       ctx.fillRect(u, v, Math.max(1, size), Math.max(1, size));
       if (size >= 9) {
         let done = p.done[key],
@@ -626,7 +672,8 @@ function editor(p, practice = false) {
       ctx.globalAlpha = 1;
     }
     if (size < 3) {
-      for (let k in p.cells) cell(k, p.cells[k]);desk?.outline(ctx,tx,ty,size);
+      for (let k in p.cells) cell(k, p.cells[k]);
+      desk?.outline(ctx, tx, ty, size);
       return;
     }
     for (let y = y0; y < y1; y++)
@@ -642,7 +689,7 @@ function editor(p, practice = false) {
       ctx.fillStyle = i % 10 ? "#34584b30" : "#173f3799";
       ctx.fillRect(tx, ty + size * i, p.cols * size, 1);
     }
-    desk?.outline(ctx,tx,ty,size);
+    desk?.outline(ctx, tx, ty, size);
   }
   function zoom(x, y, f, dx = 0, dy = 0) {
     let s = Math.min(
@@ -665,7 +712,11 @@ function editor(p, practice = false) {
     x = Math.floor((x - tx) / size);
     y = Math.floor((y - ty) / size);
     if (x < 0 || y < 0 || x >= p.cols || y >= p.rows) return;
-    if(desk&&!desk.within(x,y)){$("hint").textContent="Outside working area. Choose Area active to change it.";return}
+    if (desk && !desk.within(x, y)) {
+      $("hint").textContent =
+        "Outside working area. Choose Area active to change it.";
+      return;
+    }
     if (size < 10) {
       $("hint").textContent = "Zoom in to mark accurately.";
       return;
@@ -674,18 +725,26 @@ function editor(p, practice = false) {
       id = p.cells[k],
       group = [];
     function set(key, next, done) {
-      group.push([key, p.cells[key], p.done[key]]);
+      group.push([key, p.cells[key], p.done[key], null, p.dates[key]]);
+      if (done && !p.done[key]) p.dates[key] = day();
+      else if (!done) delete p.dates[key];
       if (next) p.cells[key] = next;
       else delete p.cells[key];
       if (done) p.done[key] = true;
       else delete p.done[key];
     }
-    if(p.overlay)set(k,id?0:1,!id);else if (mode === "Fix") set(k, active, false);
+    if (p.overlay) set(k, id ? 0 : 1, !id);
+    else if (mode === "Fix") set(k, active, false);
     else if (id && (!active || active === id)) {
       if (mode === "Run") {
         let l = x;
-        while ((!desk||desk.within(l-1,y))&&p.cells[l - 1 + "," + y] === id) l--;
-        while ((!desk||desk.within(l,y))&&p.cells[l + "," + y] === id) set(l++ + "," + y, id, true);
+        while (
+          (!desk || desk.within(l - 1, y)) &&
+          p.cells[l - 1 + "," + y] === id
+        )
+          l--;
+        while ((!desk || desk.within(l, y)) && p.cells[l + "," + y] === id)
+          set(l++ + "," + y, id, true);
       } else set(k, id, !p.done[k]);
     }
     if (group.length) {
@@ -746,7 +805,7 @@ function editor(p, practice = false) {
   };
   function modes() {
     $("modes").replaceChildren();
-    for (let name of practice||p.overlay
+    for (let name of practice || p.overlay
       ? ["Mark", "Undo"]
       : ["Mark", "Undo", "Run", "Fix"]) {
       let b = document.createElement("button");
@@ -755,8 +814,10 @@ function editor(p, practice = false) {
       $("modes").append(b);
       b.onclick = () => {
         if (name === "Undo") {
-          for (let [k, id, d,flag] of history.pop() || []) {
-            if(flag)p.review[k]=flag;
+          for (let [k, id, d, flag, date] of history.pop() || []) {
+            if (flag) p.review[k] = flag;
+            if (date) p.dates[k] = date;
+            else delete p.dates[k];
             if (id) p.cells[k] = id;
             else delete p.cells[k];
             if (d) p.done[k] = true;

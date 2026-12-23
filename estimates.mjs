@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import {forecast,metres} from "./dist/journal.js";
+import {validExtras} from "./dist/stitch.js";
+const now = new Date(2026,11,23);
+assert.match(forecast({"2026-12-21":12,"2026-12-23":18},20,now),/10.0 stitches per day over 3 days/);
+assert.match(forecast({"2026-12-23":20},10,now),/two days/);
+assert.equal(forecast({},0,now),"Chart complete");
+assert.ok(Math.abs(metres(100,14,2,20)-0.3504)<0.001);
+const old={cols:1,rows:1,cells:{"0,0":1},done:{"0,0":true},threads:[{id:1,name:"A",color:"#123456"}]};
+assert.ok(validExtras(old));
+assert.ok(!validExtras({...old,floss:{fabric:0}}));
+assert.ok(!validExtras({...old,overlay:[{src:"https://example.org"}]}));
+console.log("Estimate and compatibility checks passed");
