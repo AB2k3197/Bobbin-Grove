@@ -20,3 +20,7 @@ Official product descriptions informed the tasks, including page assembly, overl
 - https://patternkeeper.app/help/highlighting-your-progress/
 - https://patternkeeper.app/help/how-to-spot-overlap/
 - https://help.markuprxp.co.uk/help/welcome/
+
+## Mobile regression suite
+
+Install Python Playwright and Pillow, then run `python -m playwright install --with-deps chromium webkit` and `python mobile.py` from the repository root. By default it exercises the deployed public site with temporary empty profiles and the original fixtures only. Override GROVE_URL with a local test address ending in a slash. Chromium tests simulated offline mode and two simultaneous touch contacts. WebKit uses the iPad Pro 11 profile with an online reload. For a server-disconnect WebKit test run GROVE_PAUSE=1 with a local server you control and follow the prompts. Browser engine testing does not certify hardware installation, memory limits or iPadOS offline retention.

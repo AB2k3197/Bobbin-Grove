@@ -94,28 +94,28 @@ export function read(c, g, threads, cells) {
         sum = [0, 0, 0],
         count = 0,
         ink = 0;
-      for (let j = 0; j < 24; j++)
-        for (let i = 0; i < 24; i++) {
+      for (let j = 0; j < 48; j++)
+        for (let i = 0; i < 48; i++) {
           let p =
             4 *
-            (Math.floor(g.top + (y + 0.14 + (0.72 * (j + 0.5)) / 24) * dy) * w +
-              Math.floor(g.left + (x + 0.14 + (0.72 * (i + 0.5)) / 24) * dx));
+            (Math.floor(g.top + (y + 0.14 + (0.72 * (j + 0.5)) / 48) * dy) * w +
+              Math.floor(g.left + (x + 0.14 + (0.72 * (i + 0.5)) / 48) * dx));
           let a = 255 - Math.min(data[p], data[p + 1], data[p + 2]);
           if (a > 48) {
-            vec[Math.floor(j / 2) * 12 + Math.floor(i / 2)] += 1 / 4;
+            vec[Math.floor(j / 4) * 12 + Math.floor(i / 4)] += 1 / 16;
             count++;
             ink += a;
             for (let k = 0; k < 3; k++) sum[k] += data[p + k];
           }
         }
-      if (count < 13 || ink < 1900) continue;
+      if (count < 52 || ink < 7600) continue;
       let rgb = sum.map((a) => Math.round(a / count)),
         best = 0.14,
         t;
       for (let item of threads) {
         let diff = 0;
         for (let k = 0; k < 144; k++) diff += (item.vec[k] - vec[k]) ** 2;
-        diff /= Math.max(count, item.count) / 4;
+        diff /= Math.max(count, item.count) / 16;
         diff += rgb.reduce((s, v, i) => s + ((v - item.rgb[i]) / 160) ** 2, 0);
         if (diff < best) {
           best = diff;

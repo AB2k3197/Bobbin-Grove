@@ -527,13 +527,13 @@ function editor(p) {
       ctx.fillRect(tx, ty + size * i, p.cols * size, 1);
     }
   }
-  function zoom(x, y, f) {
+  function zoom(x, y, f, dx = 0, dy = 0) {
     let s = Math.min(
       140,
       Math.max(Math.min(68, w / p.cols, h / p.rows) * 0.5, size * f),
     );
-    tx = x - ((x - tx) * s) / size;
-    ty = y - ((y - ty) * s) / size;
+    tx = x + dx - ((x - tx) * s) / size;
+    ty = y + dy - ((y - ty) * s) / size;
     size = s;
     paint();
   }
@@ -584,6 +584,7 @@ function editor(p) {
     }
   }
   a.onpointerdown = (e) => {
+    if (e.button !== 0) return;
     a.setPointerCapture(e.pointerId);
     let pt = [e.offsetX, e.offsetY];
     points.set(e.pointerId, pt);
@@ -604,15 +605,23 @@ function editor(p) {
     }
     if (points.size === 2) {
       let other = [...points.values()].find((v) => v !== pt);
-      zoom(...other, dist(pt, other) / Math.max(1, dist(old, other)));
+      // Anchor the chart to the midpoint even during a parallel two-finger pan.
+      zoom(
+        (old[0] + other[0]) / 2,
+        (old[1] + other[1]) / 2,
+        dist(pt, other) / Math.max(1, dist(old, other)),
+        (pt[0] - old[0]) / 2,
+        (pt[1] - old[1]) / 2,
+      );
     }
   };
   a.onpointerup = (e) => {
-    points.delete(e.pointerId);
-    if (tap) change(...tap);
+    if (!points.delete(e.pointerId)) return;
+    if (tap && dist([e.offsetX, e.offsetY], tap) < 6) change(...tap);
     tap = null;
   };
-  a.onpointercancel = (e) => {
+  a.onlostpointercapture = a.onpointercancel = (e) => {
+    if (!points.has(e.pointerId)) return;
     points.delete(e.pointerId);
     tap = null;
   };
