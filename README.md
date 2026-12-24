@@ -10,7 +10,7 @@ PDF.js 4.10.38 legacy minified module and worker are from pdfjs-dist, Apache 2.0
 
 ## Acceptance test
 
-Generate original test data using python fixtures.py with ReportLab, Pillow and DejaVu Sans. art.py regenerates original artwork. Install/cache on localhost, stop the server, reload, import overlap.pdf. Exclude page 1, stack included, set page 3 X=3 Y=0. Repeat with both PNGs, setting page 2 X=3 Y=0. Expect 8 columns by 5 rows and 33 stitches, 9/9/7/8 per symbol. Mark row 3 column 5, check thread 2 has one mark, try Run then Undo, clear using Fix then Undo. Reload and verify 1/33. Back up all and restore into an empty origin. Check pinch, pan, thread filtering, zoom and portrait/landscape layout on hardware before relying on it.
+Generate original test data using python fixtures.py with ReportLab, Pillow and DejaVu Sans. art.py regenerates original artwork. Install/cache on localhost, stop the server, reload, import overlap.pdf. Check page 1 is excluded and page 3 automatically joins on the right with two repeated columns. Repeat with both PNGs without editing placement. Expect 8 columns by 5 rows and 33 stitches, 9/9/7/8 per symbol. Mark row 3 column 5, check thread 2 has one mark, try Run then Undo, clear using Fix then Undo. Reload and verify 1/33. Back up all and restore into an empty origin. Check pinch, pan, thread filtering, zoom and portrait/landscape layout on hardware before relying on it.
 
 ## Design research
 
@@ -60,3 +60,11 @@ Run python legend_fixture.py to recreate the original reference chart. Run pytho
 ## Stage 7 · accessibility and recovery
 
 Run python audit_test.py chromium webkit for first use, keyboard navigation, 320/360/390/540/768/820 CSS pixel widths, dialogs, invalid PDF recovery and mixed valid/invalid backup rejection. See the guide for backup and keyboard instructions. App assets refresh on each new service worker version. Browser storage can be evicted. Keep exported backups elsewhere. OXS is deferred pending trustworthy interchange tests. The app imports images and PDF, with its own JSON format for editable transfers. No cloud account is required.
+
+## Import and deletion update
+
+Each project has a separate Delete project control. Confirm the name before deleting a local copy. Use Back up all before destructive edits.
+
+The main grid inputs are Columns and Rows per page. A line projection estimates edges. Pitch follows from the counts and edges. When a clear grid is available, likely non-grid pages are excluded for review. Check every page. Symbol grouping uses local image samples. For adjacent pages we compare exact matching strips from one to twelve squares wide, requiring at least six occupied cells and three symbol groups. We check right and down joins with equal perpendicular dimensions, up to 6,000 cells per page and 18,000 across the preview. Ambiguous matches and unsupported pages use a flagged vertical layout. The check can miss or misplace repeated motifs. Inspect the combined dimensions before creation. Advanced offers overrides in pixels and stitch counts.
+
+Run python import_test.py chromium webkit for synthetic deletion, cancellation, restore, manual adjustment, uncertain matches and joins in both directions. Set GROVE_URL to the local test server including its trailing slash. Generated images and test backups contain synthetic data only.

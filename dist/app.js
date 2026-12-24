@@ -3,7 +3,7 @@ import { specialEditor, tally, validSpecial } from "./special.js";
 import { day, journal } from "./journal.js";
 import { workstation, validExtras, reviewGroups } from "./stitch.js";
 let practicing = false;
-import { detect, read, raster } from "./scan.js";
+import { detect, read, raster, seam } from "./scan.js";
 const $ = (id) => document.getElementById(id),
   view = $("view"),
   esc = (v) =>
@@ -91,6 +91,13 @@ function stats(p) {
   );
 }
 $("home").onclick = library;
+async function removeProject(p) {
+  if (!confirm('Delete “'+p.name+'” and its progress from this device? Other projects and exported backups stay unchanged. This cannot be undone.')) return;
+  try {
+    await transaction("delete",p.id);
+    await library();
+  } catch { alert("Could not finish deleting. Reopen Projects to check your library."); }
+}
 async function library() {
   lock?.release().catch(() => {});
   watch?.disconnect();
@@ -160,7 +167,13 @@ async function library() {
       "</p>" +
       p.threads.slice(0, 9).map(dot).join("");
     b.onclick = () => editor(p);
-    $("cards").append(b);
+    const item = document.createElement("div"), remove = document.createElement("button");
+    remove.textContent = "Delete project";
+    remove.className = "deleteProject";
+    remove.setAttribute("aria-label","Delete project "+p.name);
+    remove.onclick = () => removeProject(p);
+    item.append(b,remove);
+    $("cards").append(item);
   }
 }
 function fresh(name) {
@@ -251,22 +264,31 @@ $("files").onchange = async (e) => {
   let files = Array.from(e.target.files);
   e.target.value = "";
   if (!files.length) return;
-  let pages = [];
+  let pages = [], groups = [], budget = 18000;
   view.innerText = "Reading locally…";
   $("home").disabled = true;
   try {
     for (let f of files)
       await raster(f, async (c, hints = []) => {
-        pages.push({ hints, src: c.canvas.toDataURL(), grid: detect(c) });
+        const info={}, grid=detect(c,info), detected=info.axes===2;
+        const item={hints,src:c.canvas.toDataURL(),grid,detected,axes:info.axes||0};
+        const count=grid.cols*grid.rows;
+        if ((files.length>1 || /pdf$/i.test(f.name)) && detected && count<=6000 && count<=budget) {
+          budget-=count;
+          const pattern={};
+          try {
+            read(c,grid,groups,pattern,{});
+            item.pattern=pattern;
+          } catch { /* Optional seam detection can fail on noisy scans. */ }
+        }
+        pages.push(item);
         c.canvas.width = 1;
         view.innerText = "Read " + pages.length + " pages…";
         await new Promise((r) => setTimeout(r, 10));
       });
-    let offset = 0;
-    for (let page of pages) {
-      page.grid.y = offset;
-      offset += page.grid.rows;
-    }
+    if (!pages.length) throw Error("The file has no pages.");
+    if (pages.some(item=>item.detected))
+      for (const item of pages) item.skip=!item.detected && (item.axes===0 || Math.min(item.grid.cols,item.grid.rows)<=2);
     setup(pages, files[0].name.replace(/\.[^.]+$/, ""));
   } catch (err) {
     alert("Could not open this chart. Choose an unlocked PDF or a clear PNG or JPEG, then try Import chart again. " + err.message);
@@ -276,33 +298,97 @@ $("files").onchange = async (e) => {
   }
 };
 function setup(pages, name) {
-  view.innerHTML =
-    '<small>Chart setup</small><h2>Check the grid</h2><input aria-label="Project name" id=name value="' +
-    esc(name) +
-    '"><p class=row><select aria-label="Page" id=page>' +
-    pages
-      .map((_, i) => '<option value="' + i + '">Page ' + (i + 1) + "</option>")
-      .join("") +
-    "</select><button id=skip></button><button id=stack>Stack included</button></p><canvas id=preview></canvas><div id=fields></div><section id=placement hidden><p>Join to the previous included page</p><div class=row><label>Overlap (stitches)<input type=number min=0 value=0 id=overlap></label><button id=right>Right →</button><button id=below>Below ↓</button></div></section><p id=extent></p><p>Match the teal grid to the chart using pixel edges. X and Y are stitch offsets from the top left. For a two-column overlap, set page 2 X to page 1 width minus two and Y to 0.</p><button class=primary id=build>Create project</button><p><button id=manual>Use manual markers</button></p><p>For difficult scans, keep the cropped page image and mark squares yourself. Check the grid first. Manual charts save images in backups and have no estimated total.</p>";
-  let page,
-    c,
-    token = 0;
+  view.innerHTML = `<small>Chart setup</small><h2>Check the grid</h2>
+  <p>Check that the teal lines follow the printed squares. Count spaces between lines, including blank squares.</p>
+  <section id=multi>
+    <label>Page to check<select id=page>${pages.map((_,i)=>'<option value="'+i+'">Page '+(i+1)+'</option>').join("")}</select></label>
+    <button id=skip></button><p>Choose a page to preview it. Exclude covers and keys. You can include them again.</p>
+    <p id=summaryMap></p><div id=map aria-live=polite></div>
+  </section>
+  <canvas id=preview aria-label="Pattern with detected grid in teal"></canvas>
+  <p id=detected role=status></p>
+  <div id=countsGrid class=grid2></div>
+  <p id=cellHelp>Columns (X) count squares across this page. Rows (Y) count squares down. For a page 80 wide and 60 tall, enter 80 and 60.</p>
+  <p id=extent></p>
+  <details id=advanced><summary>Advanced · manual correction</summary>
+    <label>Project name<input id=name maxlength=150 value="${esc(name)}" aria-describedby=nameHelp></label>
+    <p id=nameHelp>Defaults to the file name. Give it a familiar title, such as Garden sampler.</p>
+    <h3>Grid edges</h3><div id=fields></div>
+    <p id=edgeHelp></p>
+    <section id=positions>
+      <h3>Position on the combined chart</h3>
+      <div class=grid2 id=offsets></div>
+      <p id=offsetHelp>X offset counts squares before the left edge. Y offset counts squares above the top edge. The first page starts at 0, 0. After an 80-column page with two repeated columns, the page on its right starts at 78, 0.</p>
+      <section id=placement hidden><label>Overlap (stitches)<input type=number min=0 step=1 id=overlap aria-describedby=joinHelp></label>
+      <p id=joinHelp>How many columns or rows repeat along the join? Use 0 for none or 2 for two repeated lines of squares. Tap Right or Below to place this page beside the previous included page.</p>
+      <div class=row><button id=right>Right →</button><button id=below>Below ↓</button></div></section>
+      <p><button id=stack>Stack included</button> Places all included pages one below another with no overlap.</p>
+    </section>
+    <button id=manual>Use manual markers</button>
+    <p>For difficult scans, keep the page images and mark squares yourself. This mode has no estimated total and includes images in backups.</p>
+  </details>
+  <p><button class=primary id=build>Create project</button></p>
+  <p>Symbols and colors are grouped automatically. Check the result against your key before stitching.</p>`;
+  $("multi").hidden = $("positions").hidden = pages.length===1;
+  let page, c, token = 0;
+  function arrange() {
+    let prior, bottom=0;
+    pages.forEach((item,i) => {
+      const g=item.grid;
+      let status="Excluded";
+      item.uncertain=false;
+      if (!item.skip) {
+        if (item.placed) status="Manual position";
+        else {
+          const match=prior && seam(prior,item);
+          item.overlap=match?.n || 0;
+          if (match) {
+            g.x=prior.grid.x+(match.across ? prior.grid.cols-match.n : 0);
+            g.y=prior.grid.y+(match.across ? 0 : prior.grid.rows-match.n);
+            status=(match.across ? "Right of" : "Below")+" page "+(pages.indexOf(prior)+1)+" · "+match.n+" repeated "+(match.across?"columns":"rows");
+          } else {
+            g.x=0; g.y=bottom;
+            item.uncertain=!!prior;
+            status=prior ? "Check position · stacked below, no reliable match" : "Start";
+          }
+        }
+        if (!item.detected && !item.edited) status+=" · check grid";
+        bottom=Math.max(bottom,g.y+g.rows);
+        prior=item;
+      } else if (!item.detected) status+=" · no clear grid";
+      item.status=status;
+      $("page").options[i].textContent="Page "+(i+1)+(item.skip?" · excluded":"");
+    });
+    const skipped=pages.filter(item=>item.skip).length;
+    $("summaryMap").textContent=skipped+" excluded · Check every page. Use Advanced to adjust positions.";
+    $("map").replaceChildren(...pages.map((item,i)=>{
+      const line=document.createElement("div");
+      line.textContent="Page "+(i+1)+" · "+item.status;
+      return line;
+    }));
+  }
+  arrange();
+  $("page").value=String(Math.max(0,pages.findIndex(item=>!item.skip)));
   async function load() {
     let n = ++token;
     page = pages[+$("page").value];
-    $("fields").replaceChildren();
+    for (const id of ["fields","countsGrid","offsets"]) $(id).replaceChildren();
+    $("build").disabled=$("manual").disabled=true;
     $("placement").hidden = true;
     let img = new Image();
     img.src = page.src;
     await img.decode();
-    if (n !== token) return;
+    if (n !== token || !$("preview")) return;
     c = document.createElement("canvas").getContext("2d");
     c.canvas.width = img.width;
     c.canvas.height = img.height;
     c.drawImage(img, 0, 0);
     $("placement").hidden = page.skip || !previous();
     $("skip").textContent = page.skip ? "Include page" : "Exclude page";
-    $("fields").replaceChildren();
+    $("build").disabled=$("manual").disabled=false;
+    $("overlap").value=page.draft ?? page.overlap ?? 0;
+    $("overlap").oninput=()=>page.draft=$("overlap").value;
+    $("edgeHelp").textContent="This preview uses "+img.width+" × "+img.height+" pixels. Left and Right are measured from the left of the image. Top and Bottom are measured from the top. For a grid starting 20 pixels in and 300 pixels wide, use Left 20 and Right 320.";
     for (let [k, v] of Object.entries(page.grid)) {
       let l = document.createElement("label");
       l.textContent =
@@ -310,14 +396,27 @@ function setup(pages, name) {
         k[0].toUpperCase() + k.slice(1);
       let input = document.createElement("input");
       input.type = "number";
-      input.min = 0;
+      const count=k==="cols"||k==="rows", position=k==="x"||k==="y";
+      input.min = count ? 1 : 0;
+      input.step=1;
+      input.inputMode="numeric";
+      input.setAttribute("aria-describedby",count?"cellHelp":position?"offsetHelp":"edgeHelp");
       input.value = v;
       input.oninput = () => {
-        page.grid[k] = +input.value;
+        page.grid[k] = input.valueAsNumber;
+        if (position) page.placed=true;
+        else page.edited=true;
+        arrange();
+        $("overlap").value=page.draft ?? page.overlap ?? 0;
+        if (!position) {
+          const fields=$("offsets").querySelectorAll("input");
+          fields[0].value=page.grid.x;
+          fields[1].value=page.grid.y;
+        }
         draw();
       };
       l.append(input);
-      $("fields").append(l);
+      $(count?"countsGrid":position?"offsets":"fields").append(l);
     }
     draw();
   }
@@ -337,8 +436,12 @@ function setup(pages, name) {
       : Math.min(g.rows, prior.rows);
     if (!Number.isInteger(n) || n < 0 || n >= max)
       return alert("Use an overlap from 0 to " + (max - 1) + " stitches.");
+    if (page.placed && !confirm("Replace this page’s manual position?")) return;
+    page.placed=true;
+    page.overlap=n; delete page.draft;
     g.x = prior.x + (horizontal ? prior.cols - n : 0);
     g.y = prior.y + (horizontal ? 0 : prior.rows - n);
+    arrange();
     load();
   }
   $("right").onclick = () => join(true);
@@ -368,26 +471,38 @@ function setup(pages, name) {
     for (let i = 0; i <= Math.min(rows, 1000); i++)
       ctx.fillRect(left, top + ((bottom - top) * i) / rows, right - left, s);
     a.style.opacity = page.skip ? 0.3 : 1;
+    $("detected").textContent=page.skip ? "Excluded. Choose Include page if this is a chart." :
+      page.edited ? "Manual grid · check the teal lines." :
+      page.detected ? "Grid detected · check the counts for this page." :
+      "No reliable grid. The counts are placeholders. Enter the actual counts and check edges in Advanced.";
   }
   $("page").onchange = load;
   $("skip").onclick = () => {
     page.skip = !page.skip;
+    arrange();
     load();
   };
   $("stack").onclick = () => {
+    if (!confirm("Replace all included page positions with one vertical stack and no overlap?")) return;
     let y = 0;
     for (let p of pages)
       if (!p.skip) {
+        p.placed=true; p.overlap=0; delete p.draft;
         p.grid.x = 0;
         p.grid.y = y;
         y += p.grid.rows;
       }
+    arrange();
     load();
   };
   load();
   $("manual").onclick = () => build(true);
   $("build").onclick = () => build(false);
   async function build(manual) {
+    const invalid=pages.findIndex(a=>!a.skip && (!Object.values(a.grid).every(v=>Number.isSafeInteger(v)&&v>=0) || !a.grid.cols || !a.grid.rows));
+    if (invalid>=0) return alert("Page "+(invalid+1)+": use whole numbers. Counts must be at least 1. In Advanced, edges and offsets must be zero or more.");
+    const unclear=pages.flatMap((a,i)=>!a.skip && (a.uncertain || (!a.detected && !a.edited)) ? [i+1] : []);
+    if (unclear.length && !confirm("Check page(s) "+unclear.join(", ")+". Unmatched pages stack below without overlap. Check the teal grid and positions in Advanced. Continue with these settings?")) return;
     let p = fresh($("name").value.trim() || "Untitled chart");
     p.review = {};
     const seen = new Set();
@@ -678,12 +793,7 @@ function editor(p, practice = false) {
   $("cancel").onclick = () => $("dialog").close();
   $("edit").onclick = () => details(p.threads[active - 1]);
   $("new").onclick = () => details();
-  $("delete").onclick = async () => {
-    if (confirm("Permanently delete this local project?")) {
-      await transaction("delete", p.id);
-      library();
-    }
-  };
+  $("delete").onclick = () => removeProject(p);
   $("rename").onclick = () => {
     let name = prompt("Project name", p.name);
     if (name?.trim()) {

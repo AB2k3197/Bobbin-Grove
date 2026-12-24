@@ -2,7 +2,7 @@ BOBBIN GROVE   /   A pocket guide
 
 Install while online. On Android open the site in Chrome and choose Install app or Add to Home screen. On iPad use Safari > Share > Add to Home Screen and open as web app. Launch the installed app online first. Wait for Ready offline. Check airplane mode before travelling.
 
-Use Import chart to choose one PDF or multiple images. For best results use sharp, upright charts with evenly spaced full grid lines. Exclude covers and legends. Stack included closes vertical gaps. Check the teal overlay on every page. Edges are measured in pixels from the top left. For horizontal joins use the same Y and increase X by the preceding page width in stitches minus repeated columns. Coordinates start at zero. Overlapping filled cells count once and the last filled symbol wins. Verify against the original before stitching. Reimport to change alignment.
+Use Import chart to choose one PDF or multiple images. For best results use sharp, upright charts with evenly spaced full grid lines. Check the page list, including any automatically excluded pages. Exclude covers and legends. Choose Include page to restore a missed grid. Check Columns (X) and Rows (Y) for each page. Count blank squares too. The app estimates the edges, calculates spacing and groups symbols automatically. Advanced · manual correction contains the project name, edges, positions, overlap and manual markers. Stack included resets all included positions to one vertical stack. Check the teal overlay on every page. Edges are measured in pixels from the top left. For horizontal joins use the same Y and increase X by the preceding page width in stitches minus repeated columns. Coordinates start at zero. Overlapping filled cells count once and the last filled symbol wins. Verify against the original before stitching. Reimport to change alignment.
 
 Select a thread to highlight and lock marking to its cells. Swipe sideways through long thread lists. Edit thread to enter a floss code and color from the original key. Tap to mark or unmark. Run finishes contiguous matching symbols in one row. Drag to move and pinch to zoom. Fit recenters. Fix replaces a cell with the selected thread or clears it with All, resetting its progress. Undo reverses up to 200 cell actions until you leave the chart.
 
@@ -10,7 +10,7 @@ Projects save in browser storage. Switching browsers or installing may create se
 
 Recognition estimates repeated shapes and ink colors, not brand codes. Similar symbols can merge and scans may split symbols. Add special stitches manually. Confirm all PDF text suggestions yourself. No OCR, deskew or encrypted PDF support. Large files can exceed memory. Split them first. Only manual marker charts retain cropped page images.
 
-For adjacent pages, choose a later page and enter the number of repeated stitches under Overlap. Right places it to the right of the previous included page. Below places it underneath. Check the combined grid size and fine-tune X and Y if needed. Page placement uses stitch counts even when printed page sizes differ.
+A unique matching strip of repeated symbols can place a page to the right or below its predecessor. Check the combined size before creating the project. Large, ambiguous and irregular pages can need help. For manual joins, open Advanced and choose a later page and enter the number of repeated stitches under Overlap. Right places it to the right of the previous included page. Below places it underneath. Check the combined grid size and fine-tune X and Y if needed. Page placement uses stitch counts even when printed page sizes differ.
 
 If the same symbol appears as two groups, select the unwanted group, choose Edit thread, select the destination and use Move stitches. This preserves progress and leaves the unused thread available. Undo reverses the move. Use Fix to correct individual errors. If a chart has been split into too many groups, check the crop and the alignment of every teal line before proceeding.
 
@@ -24,7 +24,7 @@ Use Chart tools to turn on high contrast or enter a working rectangle. The first
 REVIEW AN IMPORT
 Review appears for a symbol seen only once, a weak visual match or an overlap where two filled symbols differ. These are clues, not a guarantee. Compare with your paper or PDF. Choose Looks right or assign a different thread or Blank. Undo reverses reassignment. Up to 64 uncertain cells have individual source images. Other checks show the assigned group's sample. Use Fix to correct missed cells.
 
-For a difficult scan choose Use manual markers after setting the grid. This keeps cropped pages in your local project and private backups. Tap any square to toggle a translucent marker. Mark counts are available but the total number of stitches is unknown. Images can use substantial storage.
+For a difficult scan open Advanced and choose Use manual markers after setting the grid. This keeps cropped pages in your local project and private backups. Tap any square to toggle a translucent marker. Mark counts are available but the total number of stitches is unknown. Images can use substantial storage.
 
 JOURNAL
 Open Journal to see today's net completed stitches. Reversing a mark removes it from the day it was made. Older backups keep undated marks. Session pace counts net marks since opening the project, including idle time. Each partial, line segment and knot counts as one task, regardless of length. The estimated finish date uses up to seven local calendar days, starting with the first marked day in that window. It requires marks on at least two dates and assumes the same pace continues.
@@ -71,3 +71,6 @@ Use Tab to reach the stitch chart. The first arrow key places a focus ring on a 
 
 Offline and storage
 Launch the installed icon online and wait for Ready offline. Try airplane mode before relying on offline use. The source ZIP needs internet. The browser can remove stored data under storage pressure. Keep private backups outside the app even if it is installed. Save Back up all to Files or your own private drive, then download that file and Restore backup on the other device. There is no automatic synchronization. Restore adds copies and keeps existing stock amounts. Keep one latest working copy. If import fails, your saved projects remain available. Try an unlocked PDF, smaller file or clear image.
+
+Deleting a project
+From Projects use Delete project beside its card. Check the name and cancel if unsure. Deletion removes only that local project and its progress. A saved backup stays intact. Back up first if you might want to restore it.

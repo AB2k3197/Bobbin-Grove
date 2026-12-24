@@ -28,9 +28,11 @@ def run(p,engine):
     def load(manual=False):
         with t.expect_file_chooser() as picker:g('#start').tap()
         picker.value.set_files('page0.png' if manual else ['page0.png','page1.png'])
+        g('#advanced summary').tap()
         if not manual:
             g('#page').select_option(index=1)
-            expect(t.get_by_label('Y offset')).to_have_value('5')
+            expect(t.get_by_label('X offset')).to_have_value('3')
+            t.get_by_label('X offset').fill('0')
             t.get_by_label('Y offset').fill('0')
         g('#manual' if manual else '#build').tap()
         g('#board').wait_for()
