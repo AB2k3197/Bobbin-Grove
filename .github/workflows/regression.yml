@@ -1,0 +1,35 @@
+name: Local chart regressions
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['dist/**', '*.py', '*.mjs', '.github/workflows/regression.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GROVE_URL: http://127.0.0.1:8100/
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node estimates.mjs
+      - run: python -m pip install playwright Pillow reportlab
+      - run: python -m playwright install --with-deps chromium webkit
+      - name: Test synthetic fixtures on loopback only
+        run: |
+          python -m http.server 8100 --bind 127.0.0.1 --directory dist &
+          trap 'kill $!' EXIT
+          curl -fsS --retry 5 --retry-connrefused "$GROVE_URL" -o /dev/null
+          for suite in import_test.py mobile.py audit_test.py details.py extras.py legend_test.py usability.py; do
+            python "$suite" chromium webkit
+          done
