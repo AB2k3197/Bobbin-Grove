@@ -27,3 +27,7 @@ Back up before uninstalling, changing browsers or clearing site data.
 Keep using the same Home Screen icon. A different site or browser can have
 a separate library. If you save a copy to your own private drive, download
 it on your other device and choose Restore backup. Continue from one copy.
+
+Check Columns (X) across and Rows (Y) down, including blank squares.
+Review any excluded pages. Open Advanced only if a correction is needed.
+Use Delete project beside a project, then check its name before confirming.

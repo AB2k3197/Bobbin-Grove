@@ -42,7 +42,7 @@ function canvas(w, h) {
   c.fillRect(0, 0, w, h);
   return c;
 }
-export function detect(c) {
+export function detect(c, info = {}) {
   const { width: w, height: h } = c.canvas,
     data = c.getImageData(0, 0, w, h).data,
     xs = new Uint32Array(w),
@@ -77,6 +77,7 @@ export function detect(c) {
         score = j - i;
       }
     }
+    if (score && best[1]-best[0] >= a.length*0.12 && limit >= (a===xs?h:w)*0.075) info.axes = (info.axes || 0) + 1;
     return best;
   }
   let [left, right, cols] = axis(xs),
@@ -226,4 +227,34 @@ export async function legend(page, n) {
     }
   }
   return found;
+}
+
+// Compare complete strips, including blank positions. Reject repeats, weak
+// evidence and multiple possible joins. Never infer placement from pitch alone.
+export function seam(a,b) {
+  if (!a.pattern || !b.pattern || a.edited || b.edited) return null;
+  const matches = [];
+  for (const across of [true,false]) {
+    const [along,cross] = across ? ["cols","rows"] : ["rows","cols"];
+    const length = a.grid[cross];
+    if (length !== b.grid[cross]) continue;
+    const at = (p,i,j) => p.pattern[across ? i+","+j : j+","+i] || 0;
+    for (let n=1; n<=Math.min(12,a.grid[along]-1,b.grid[along]-1); n++) {
+      let same = true, ink = 0;
+      const ids = new Set(), strips = new Set();
+      for (let i=0; same && i<n; i++) {
+        const strip = [];
+        for (let j=0;j<length;j++) {
+          const id = at(b,i,j);
+          if (at(a,a.grid[along]-n+i,j)!==id) { same=false; break; }
+          if (id) { ink++; ids.add(id); }
+          strip.push(id);
+        }
+        strips.add(strip.join(","));
+      }
+      if (same && ink>=6 && ids.size>=3 && strips.size>=Math.min(2,n))
+        matches.push({across,n});
+    }
+  }
+  return matches.length===1 ? matches[0] : null;
 }
