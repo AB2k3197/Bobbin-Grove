@@ -64,7 +64,7 @@ def run(p,engine):
     expect(g('#counts div').nth(1)).to_contain_text('0 / 221')
     t.get_by_text('Undo',exact=True).tap()
     expect(g('#counts div').nth(1)).to_contain_text('0 / 111')
-    g('summary').tap()
+    t.get_by_text('Project details & backup',exact=True).tap()
     with t.expect_download() as event:g('#export').tap()
     q=json.loads(event.value.path().read_text())['list'][0]
     assert q['cols']==37 and q['rows']==19

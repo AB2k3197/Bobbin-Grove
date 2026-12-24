@@ -1,0 +1,26 @@
+DMC solid six-strand cotton • 489 entries • 24 December 2026 snapshot
+
+Names, codes and approximate sRGB values adapted from ChartAStitch,
+"DMC 489-Shade Cross Stitch Floss Colorimetry & Anchor CIEDE2000 Reference".
+https://github.com/chartastitch/dmc-ciede2000-reference
+https://chartastitch.com/data/dmc-floss-489-ciede2000.csv
+CSV SHA-256 733389e84333631a5ec7b4213ebb55cfa89abcb2b9167e1ad4473dbb482f548b
+
+The adapted palette data is licensed under Creative Commons Attribution 4.0
+International, https://creativecommons.org/licenses/by/4.0/ . Keep this credit
+when sharing. Codes were uppercased, sorted, reduced to three fields and
+converted to JS. Symbols were designed separately for Bobbin Grove.
+The application code remains MIT. PDF.js has its own Apache 2.0 license.
+
+All 489 codes checked against the US DMC 117MC-E product listing.
+https://www.dmc.com/US/en/products/mouline-stranded-thread/mouline-special
+https://www.dmc.com/US/en/products/dmc-489-color-embroidery-floss-set
+https://www.dmc.com/US/en/products/printed-color-card
+
+This covers the 489-shade core set. The listing advertises 500 shades and
+also includes other variants. The 19 additional listing identifiers outside
+our reference (48, 51, 52, 53, 57, 67, 69, 90, 92, 93, 94, 99, 105, 106,
+107, 111, 115, 121, 125) are excluded. No specialty, variegated, metallic,
+regional or discontinued range is promised. The names are reference labels.
+Screens and scans vary. Compare the code on the physical skein with your key.
+DMC and ChartAStitch do not sponsor or endorse this app.

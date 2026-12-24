@@ -405,6 +405,18 @@
     #countsGrid label { font-size:16px; font-weight:600; }
     #edgeHelp,#cellHelp,#offsetHelp,#joinHelp { font-size:15px; }
     #preview { max-width:100%; object-fit:contain; }
+    .shadeChip { display:inline-grid; place-items:center; width:36px; height:36px; border:1px solid #555; border-radius:9px; font:bold 17px monospace; margin-right:6px; }
+    .shadeRow { display:grid; grid-template-columns:minmax(0,1fr) 70px; gap:6px; margin:5px 0; align-items:center }
+    #collection label, #collection textarea, #collection input, #keyRows button, #matches button { width:100%; min-width:0; font-size:16px }
+    #collection button, #matches button, #keyRows button { padding:6px; text-align:left; margin:3px 0 }
+    #collection summary, #keyLegend summary { padding:12px 0;cursor:pointer;font-weight:bold }
+    #keyRows img { vertical-align:middle; margin-right:8px }
+    #matches,#bulkRows,#keyRows {max-height:32dvh; overflow:auto;}
+    #collection #shadeList { max-height:42dvh;overflow:auto }
+    #collection { width:min(94vw,500px); }
+    #choice {margin:6px 0}
+    #gridLimit {font-size:15px}
+    #gridLimit.invalid {border-left:5px solid #8d3315;padding:12px;background:#fff0dc;color:#72250e;font-weight:600}
   </style>
   <header>
     <div class="row">
@@ -417,6 +429,7 @@
     <span id="offline">Checking offline files…</span> ·
     <a href="start.txt">Start here</a> ·
     <a href="guide.txt">Guide & installation</a> · <a href="LICENSE">MIT</a> ·
+    <a href="PALETTE.txt">Palette · CC BY 4.0</a> ·
     <a href="source.zip" download>Source code</a>
   </footer>
   <input
