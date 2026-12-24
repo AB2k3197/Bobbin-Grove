@@ -76,3 +76,8 @@ New recognized charts support deliberate DMC mapping with 489 solid six-strand c
 The separate [palette data and attribution](dist/PALETTE.txt) are adapted from ChartAStitch under CC BY 4.0. The MIT license applies to the app code. See the [user guide](dist/guide.txt) for importing a list and reviewing approximations.
 
 Run node palette_test.mjs for code and symbol uniqueness. Run python dmc_test.py chromium webkit for the collection, invalid rows, mixed legacy and new data, image hints and a synthetic 900 by 1680 no-grid portrait. GROVE_URL selects the root of the build. Use a trailing slash.
+
+## Create pattern from photo
+See [the photo walkthrough](dist/guide.txt). The local generator samples one point per stitch, groups similar colors into 5-bit RGB bins, finds nearest weighted RGB shades from the licensed DMC palette and selects a subset by frequency and squared distance from previously selected shades. Pure white is handled separately. This approximation can lose thin lines. It cannot identify physical floss from a photograph. No original photo is stored in the chart.
+
+Run `python photo_test.py chromium webkit` alongside the other regressions. The synthetic 8 × 8 diagonal exercises transparent blanks, B5200, DMC 699, exact PNG pixels, rendered board fills and symbol contrast. A synthetic gradient exercises 100 × 150 and 500 × 500 previews and 250,000-square project storage. This photo-specific memory guard is independent of existing grid recognition. Both use the same 10,000-axis backup format.

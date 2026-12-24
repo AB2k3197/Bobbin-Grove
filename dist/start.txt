@@ -33,3 +33,7 @@ it on your other device and choose Restore backup. Continue from one copy.
 Check Columns (X) across and Rows (Y) down, including blank squares.
 Review any excluded pages. Open Advanced only if a correction is needed.
 Use Delete project beside a project, then check its name before confirming.
+
+For a picture without a printed grid, choose Create pattern from photo.
+Choose a size, preview the colors, then tap Create project. White squares
+use white floss unless you choose to leave them unstitched.

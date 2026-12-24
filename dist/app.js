@@ -1,3 +1,4 @@
+import {photo} from "./photo.js";
 import { collection, picker, shade } from "./dmc.js";
 import { inventory, stock, validateStock, restoreStock } from "./supplies.js";
 import { specialEditor, tally, validSpecial } from "./special.js";
@@ -107,7 +108,7 @@ async function library() {
   window.scrollTo(0, 0);
   let list = await transaction("getAll");
   view.innerHTML =
-    '<article><div><small>Stitch journal</small><h1>Pick up a thread</h1><p>New here? Try the flowers first. No file needed.</p><div class=row><button class=primary id=sample>Try a sample</button><button id=start>＋ Import chart</button></div></div><img src=garden.png alt=""></article><details class=help><summary>Start here · How to stitch, install and back up</summary><ol><li>Choose <strong>Try a sample</strong> for a practice chart. Tap a thread name to highlight its symbols. Tap All to see every thread.</li><li>In Mark mode, tap a matching square when you finish a stitch. A tick means done. Tap it again or choose Undo to reverse a mark. Pinch to zoom and drag to move. Fit brings the whole chart back.</li><li>Return to Projects and choose Import chart for your own PDF or picture. Check the grid, then choose Create project. Edits save on this device.</li></ol><p><strong>Install</strong> on an iPad with Safari → Share → Add to Home Screen. On Android use Chrome → Menu → Install app or Add to Home screen. Open the installed app online first and wait for Ready offline before importing your chart.</p><p><strong>Keep a copy.</strong> Choose Back up all, then save the file somewhere safe. Restore backup adds copies of your projects. Devices do not sync automatically.</p></details><h2>My projects</h2><div id=cards></div><p class=row><button id=dmcOpen>My DMC threads</button><button id=inventoryOpen>Shared stash</button><button id=backup>Back up all</button><button id=load>Restore backup</button></p>';
+    '<article><div><small>Stitch journal</small><h1>Pick up a thread</h1><p>New here? Try the flowers first. No file needed.</p><div class=row><button class=primary id=sample>Try a sample</button><button id=start>＋ Import chart</button><button id=fromPhoto>Create pattern from photo</button></div></div><img src=garden.png alt=""></article><details class=help><summary>Start here · How to stitch, install and back up</summary><ol><li>Choose <strong>Try a sample</strong> for a practice chart. Tap a thread name to highlight its symbols. Tap All to see every thread.</li><li>In Mark mode, tap a matching square when you finish a stitch. A tick means done. Tap it again or choose Undo to reverse a mark. Pinch to zoom and drag to move. Fit brings the whole chart back.</li><li>Return to Projects and choose Import chart for a printed grid or Create pattern from photo for ordinary pictures. Check the grid, then choose Create project. Edits save on this device.</li></ol><p><strong>Install</strong> on an iPad with Safari → Share → Add to Home Screen. On Android use Chrome → Menu → Install app or Add to Home screen. Open the installed app online first and wait for Ready offline before importing your chart.</p><p><strong>Keep a copy.</strong> Choose Back up all, then save the file somewhere safe. Restore backup adds copies of your projects. Devices do not sync automatically.</p></details><h2>My projects</h2><div id=cards></div><p class=row><button id=dmcOpen>My DMC threads</button><button id=inventoryOpen>Shared stash</button><button id=backup>Back up all</button><button id=load>Restore backup</button></p>';
   $("start").onclick = () => $("files").click();
   $("sample").onclick = async () => {
     let img = new Image();
@@ -141,6 +142,7 @@ async function library() {
       }
     editor(p, true);
   };
+  $("fromPhoto").onclick=()=>photo(view,fresh,editor);
   $("dmcOpen").onclick=collection;
   $("inventoryOpen").onclick = () => {
     try {
@@ -501,7 +503,7 @@ function setup(pages, name) {
       ctx.fillRect(left, top + ((bottom - top) * i) / rows, right - left, s);
     a.style.opacity = page.skip ? 0.3 : 1;
     $("detected").textContent=page.skip ? "Excluded. Choose Include page if this is a chart." :
-      !page.detected ? "No regular grid detected. Import chart reads existing stitch charts. It cannot turn a photograph into a pattern. For a printed grid, enter the counts and adjust edges in Advanced." :
+      !page.detected ? "No regular grid detected. Import chart reads existing stitch charts. For a photograph, choose Projects → Create pattern from photo. For a printed grid, enter the counts and adjust edges in Advanced." :
       page.edited ? "Manual grid · check the teal lines." : "Grid detected · check the counts for this page.";
   }
   $("page").onchange = load;
@@ -622,7 +624,7 @@ function editor(p, practice = false) {
     w,
     h,
     tap,
-    cursor = null, images = {};
+    cursor = null;
   const desk = practice
     ? null
     : workstation(p, {
@@ -677,7 +679,7 @@ function editor(p, practice = false) {
   if (!practice) journal(p, save);
   if (p.dmc) {
     $("dialog").querySelector("p").textContent="Compare the printed symbol with your pattern key. Choose a solid DMC shade, then Apply.";
-    $("hint").insertAdjacentHTML("afterend",'<details id=keyLegend><summary>Symbol legend · DMC</summary><p>Tap an entry to edit. The original printed symbol appears beside its assigned mark. Repeated codes share a symbol. Each button edits its own source group.</p><div id=keyRows></div></details>');
+    $("hint").insertAdjacentHTML("afterend",'<details id=keyLegend><summary>Symbol legend · DMC</summary><p>Tap an entry to edit. Printed symbols appear beside assigned marks when available. Repeated codes share a symbol. Each button edits its own source group.</p><div id=keyRows></div></details>');
   }
   if (practice) {
     $("coach").hidden = false;
@@ -726,11 +728,7 @@ function editor(p, practice = false) {
           (t) =>
             "<button>" +
             dot(t) +
-            (t.symbol
-              ? esc(t.symbol) + " "
-              : t.thumb
-                ? '<img alt="" src="' + t.thumb + '">'
-                : "") +
+            (t.symbol ? esc(t.symbol)+" " : t.thumb ? "#"+t.id+" " : "") +
             esc(t.name) +
             "</button>",
         )
@@ -756,6 +754,7 @@ function editor(p, practice = false) {
           button.append(img);
         }
         const s=shade(t.name);
+        button.insertAdjacentHTML("beforeend",dot(t));
         button.append(s ? s.symbol+" · "+t.name+" · "+s.label : t.name+" · unmapped");
         button.onclick=()=>{ $("threads").children[t.id].click(); details(t); };
         return button;
@@ -946,6 +945,7 @@ function editor(p, practice = false) {
       y0 = Math.max(0, Math.floor(-ty / size)),
       x1 = Math.min(p.cols, Math.ceil((w - tx) / size)),
       y1 = Math.min(p.rows, Math.ceil((h - ty) / size));
+    const scale=ctx.getTransform().a;
     function cell(key, id) {
       let [x, y] = key.split(",").map(Number),
         u = tx + x * size,
@@ -959,35 +959,19 @@ function editor(p, practice = false) {
         return;
       }
       ctx.fillStyle = p.contrast ? (p.done[key] ? "#111" : "#ffde34") : t.color;
-      ctx.fillRect(u, v, Math.max(1, size), Math.max(1, size));
+      const d=scale;
+      const snap=n=>Math.round(n*d)/d;
+      ctx.fillRect(snap(u),snap(v),snap(u+size)-snap(u),snap(v+size)-snap(v));
       if (size >= 9) {
-        let done = p.done[key],
-          img = images[id];
-        if (!done && !t.symbol && img?.naturalWidth)
-          ctx.drawImage(
-            img,
-            u + 0.11 * size,
-            v + 0.11 * size,
-            0.78 * size,
-            0.78 * size,
-          );
-        else {
+        const done=p.done[key];
+        {
           ctx.fillStyle = "white";
           ctx.strokeStyle = "#173f37";
           ctx.lineWidth = Math.max(1, size * 0.07);
           let symbol = done
             ? "✓"
-            : t.symbol ||
-              (id === 1
-                ? "×"
-                : id === 2
-                  ? "○"
-                  : id === 3
-                    ? "+"
-                    : id === 4
-                      ? "◇"
-                      : String(id));
-          if (p.dmc && t.symbol && !done) {
+            : t.symbol || (t.thumb ? String(id) : ["×","○","+","◇"][id-1] || String(id));
+          if (p.dmc && !done) {
             const [r,g,b]=[1,3,5].map(i=>parseInt(t.color.slice(i,i+2),16)/255)
               .map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4);
             ctx.fillStyle=p.contrast || .2126*r+.7152*g+.0722*b>.179?"#000":"#fff";
@@ -1003,6 +987,7 @@ function editor(p, practice = false) {
     }
     if (size < 3) {
       for (let k in p.cells) cell(k, p.cells[k]);
+      ctx.globalAlpha=1;
       special?.draw(ctx, tx, ty, size);
       desk?.outline(ctx, tx, ty, size);
       return;
@@ -1229,12 +1214,6 @@ function editor(p, practice = false) {
             ? "Tap to finish a horizontal run of matching stitches."
             : "Tap a square to mark or unmark it. Drag to move. Pinch to zoom.";
   }
-  for (let t of p.threads)
-    if (t.thumb) {
-      let img = (images[t.id] = new Image());
-      img.onload = paint;
-      img.src = t.thumb;
-    }
   if (desk) {
     areaActions(p, () => active, history, update);
     $("typeTotals").insertAdjacentHTML("beforebegin", '<label>Project notes<textarea id=notes rows=4 maxlength=4000 style="width:100%;font:inherit"></textarea></label>');
