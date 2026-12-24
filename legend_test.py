@@ -34,8 +34,7 @@ def run(p,engine):
     allow=[True]
     with t.expect_file_chooser() as picker:g('#start').tap()
     picker.value.set_files('legend.pdf')
-    g('#skip').tap()
-    g('#stack').tap()
+    expect(g('#map')).to_contain_text('Page 1 · Excluded')
     g('#build').tap()
     expect(g('#stats')).to_contain_text('0 / 25')
     g('#unmapped button').tap()
