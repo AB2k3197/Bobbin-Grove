@@ -88,7 +88,7 @@ export function validExtras(p) {
 }
 export function workstation(
   p,
-  { save, paint, center, active, select, changeCell, setMode },
+  { save, paint, center, active, matches, select, changeCell, setMode },
 ) {
   let target = null,
     cursor = -1;
@@ -134,7 +134,7 @@ export function workstation(
     let first = Infinity,
       next = Infinity;
     for (const k in p.cells) {
-      if (p.done[k] || (active() && active() !== p.cells[k])) continue;
+      if (p.done[k] || (active() && !matches(active(),p.cells[k]))) continue;
       let [x, y] = coords(k);
       if (!within(x, y)) continue;
       const i = y * p.cols + x;

@@ -1,11 +1,11 @@
-const version = "grove-v12";
+const version = "grove-v13";
 self.oninstall = (e) =>
   e.waitUntil(
     caches
       .open(version)
       .then((c) =>
         c.addAll(
-          "./ index.html manifest.webmanifest 192.png 512.png garden.png app.js stitch.js journal.js special.js supplies.js scan.js pdf.min.mjs pdf.worker.min.mjs guide.txt start.txt LICENSE".split(
+          "./ index.html manifest.webmanifest 192.png 512.png garden.png app.js dmc.js shades.js PALETTE.txt stitch.js journal.js special.js supplies.js scan.js pdf.min.mjs pdf.worker.min.mjs guide.txt start.txt LICENSE".split(
             " ",
           ).map(path => new Request(path, {cache:"reload"})),
         ),

@@ -1,3 +1,4 @@
+import { collection, picker, shade } from "./dmc.js";
 import { inventory, stock, validateStock, restoreStock } from "./supplies.js";
 import { specialEditor, tally, validSpecial } from "./special.js";
 import { day, journal } from "./journal.js";
@@ -106,7 +107,7 @@ async function library() {
   window.scrollTo(0, 0);
   let list = await transaction("getAll");
   view.innerHTML =
-    '<article><div><small>Stitch journal</small><h1>Pick up a thread</h1><p>New here? Try the flowers first. No file needed.</p><div class=row><button class=primary id=sample>Try a sample</button><button id=start>＋ Import chart</button></div></div><img src=garden.png alt=""></article><details class=help><summary>Start here · How to stitch, install and back up</summary><ol><li>Choose <strong>Try a sample</strong> for a practice chart. Tap a thread name to highlight its symbols. Tap All to see every thread.</li><li>In Mark mode, tap a matching square when you finish a stitch. A tick means done. Tap it again or choose Undo to reverse a mark. Pinch to zoom and drag to move. Fit brings the whole chart back.</li><li>Return to Projects and choose Import chart for your own PDF or picture. Check the grid, then choose Create project. Edits save on this device.</li></ol><p><strong>Install</strong> on an iPad with Safari → Share → Add to Home Screen. On Android use Chrome → Menu → Install app or Add to Home screen. Open the installed app online first and wait for Ready offline before importing your chart.</p><p><strong>Keep a copy.</strong> Choose Back up all, then save the file somewhere safe. Restore backup adds copies of your projects. Devices do not sync automatically.</p></details><h2>My projects</h2><div id=cards></div><p class=row><button id=inventoryOpen>Shared stash</button><button id=backup>Back up all</button><button id=load>Restore backup</button></p>';
+    '<article><div><small>Stitch journal</small><h1>Pick up a thread</h1><p>New here? Try the flowers first. No file needed.</p><div class=row><button class=primary id=sample>Try a sample</button><button id=start>＋ Import chart</button></div></div><img src=garden.png alt=""></article><details class=help><summary>Start here · How to stitch, install and back up</summary><ol><li>Choose <strong>Try a sample</strong> for a practice chart. Tap a thread name to highlight its symbols. Tap All to see every thread.</li><li>In Mark mode, tap a matching square when you finish a stitch. A tick means done. Tap it again or choose Undo to reverse a mark. Pinch to zoom and drag to move. Fit brings the whole chart back.</li><li>Return to Projects and choose Import chart for your own PDF or picture. Check the grid, then choose Create project. Edits save on this device.</li></ol><p><strong>Install</strong> on an iPad with Safari → Share → Add to Home Screen. On Android use Chrome → Menu → Install app or Add to Home screen. Open the installed app online first and wait for Ready offline before importing your chart.</p><p><strong>Keep a copy.</strong> Choose Back up all, then save the file somewhere safe. Restore backup adds copies of your projects. Devices do not sync automatically.</p></details><h2>My projects</h2><div id=cards></div><p class=row><button id=dmcOpen>My DMC threads</button><button id=inventoryOpen>Shared stash</button><button id=backup>Back up all</button><button id=load>Restore backup</button></p>';
   $("start").onclick = () => $("files").click();
   $("sample").onclick = async () => {
     let img = new Image();
@@ -140,6 +141,7 @@ async function library() {
       }
     editor(p, true);
   };
+  $("dmcOpen").onclick=collection;
   $("inventoryOpen").onclick = () => {
     try {
       inventory(list);
@@ -199,6 +201,10 @@ $("restore").onchange = async (e) => {
     const nat = (n) => Number.isInteger(n) && n > 0 && n <= 10000;
     for (let p of list) {
       if (
+        (p.dmc !== undefined && (p.dmc !== true || !p.threads.every(t =>
+          (t.ink===undefined || (typeof t.ink==="string" && /^#[a-f0-9]{6}$/i.test(t.ink))) &&
+          ((t.name === "Thread "+t.id && !t.symbol) ||
+           (shade(t.name)?.name === t.name && shade(t.name)?.symbol === t.symbol && shade(t.name)?.color === t.color))))) ||
         (p.hints !== undefined && (!Array.isArray(p.hints) || p.hints.length > 256 ||
           !p.hints.every(h => typeof h.code === "string" && h.code.length <= 24 &&
           typeof h.symbol === "string" && h.symbol.length <= 2 && nat(h.page)))) ||
@@ -271,7 +277,7 @@ $("files").onchange = async (e) => {
     for (let f of files)
       await raster(f, async (c, hints = []) => {
         const info={}, grid=detect(c,info), detected=info.axes===2;
-        const item={hints,src:c.canvas.toDataURL(),grid,detected,axes:info.axes||0};
+        const item={hints,width:c.canvas.width,height:c.canvas.height,src:c.canvas.toDataURL(),grid,detected,axes:info.axes||0};
         const count=grid.cols*grid.rows;
         if ((files.length>1 || /pdf$/i.test(f.name)) && detected && count<=6000 && count<=budget) {
           budget-=count;
@@ -309,7 +315,7 @@ function setup(pages, name) {
   <p id=detected role=status></p>
   <div id=countsGrid class=grid2></div>
   <p id=cellHelp>Columns (X) count squares across this page. Rows (Y) count squares down. For a page 80 wide and 60 tall, enter 80 and 60.</p>
-  <p id=extent></p>
+  <p id=gridLimit role=status tabindex=-1></p><p id=extent></p>
   <details id=advanced><summary>Advanced · manual correction</summary>
     <label>Project name<input id=name maxlength=150 value="${esc(name)}" aria-describedby=nameHelp></label>
     <p id=nameHelp>Defaults to the file name. Give it a familiar title, such as Garden sampler.</p>
@@ -446,6 +452,24 @@ function setup(pages, name) {
   }
   $("right").onclick = () => join(true);
   $("below").onclick = () => join(false);
+  function dimensions(item) {
+    const {left,right,top,bottom,x,y,cols,rows}=item.grid;
+    const fail=text=>({bad:true,text});
+    if (!Object.values(item.grid).every(v=>Number.isSafeInteger(v)&&v>=0) || !cols || !rows)
+      return fail("Enter whole numbers. Counts must be at least 1. Edges and offsets must be zero or more.");
+    const w=right-left,h=bottom-top;
+    if (w<=0 || h<=0 || right>item.width || bottom>item.height)
+      return fail("Open Advanced. Keep edges inside "+item.width+" × "+item.height+" pixels. Right must exceed Left, and Bottom must exceed Top.");
+    if (x>=10000 || y>=10000)
+      return fail("Reduce the page offsets in Advanced. The whole pattern must fit within 10,000 × 10,000 squares.");
+    const across=Math.min(10000-x,Math.floor(w/3)),down=Math.min(10000-y,Math.floor(h/3));
+    const text="Crop "+w+" × "+h+" pixels · maximum "+across+" columns and "+down+" rows.";
+    if (cols+x>10000 || rows+y>10000)
+      return fail(text+" Reduce offsets or counts to fit the 10,000-square limit per axis.");
+    if (cols>across || rows>down)
+      return fail(text+" For "+cols+" × "+rows+" you need at least "+(3*cols)+" × "+(3*rows)+" pixels inside the grid. Correct the counts or crop, or use a clearer chart split into pages. Three pixels per square is only a minimum, not a guarantee of accuracy.");
+    return {bad:false,text:text+" Use the printed counts, even if smaller."};
+  }
   function draw() {
     let width = 0,
       height = 0,
@@ -456,8 +480,13 @@ function setup(pages, name) {
         height = Math.max(height, g.y + g.rows);
         included++;
       }
-    $("extent").textContent =
-      included + " included · Combined grid " + width + " × " + height;
+    const invalid=pages.findIndex(item=>!item.skip && dimensions(item).bad);
+    const status=dimensions(page);
+    $("gridLimit").hidden=page.skip;
+    $("gridLimit").textContent=status.text;
+    $("gridLimit").classList.toggle("invalid",status.bad);
+    $("extent").textContent=invalid>=0 ? "Check page "+(invalid+1)+" before creating the project." :
+      included ? included+" included · Combined grid "+width+" × "+height : "Include at least one chart page.";
     let a = $("preview"),
       ctx = a.getContext("2d"),
       { left, right, top, bottom, cols, rows } = page.grid;
@@ -472,9 +501,8 @@ function setup(pages, name) {
       ctx.fillRect(left, top + ((bottom - top) * i) / rows, right - left, s);
     a.style.opacity = page.skip ? 0.3 : 1;
     $("detected").textContent=page.skip ? "Excluded. Choose Include page if this is a chart." :
-      page.edited ? "Manual grid · check the teal lines." :
-      page.detected ? "Grid detected · check the counts for this page." :
-      "No reliable grid. The counts are placeholders. Enter the actual counts and check edges in Advanced.";
+      !page.detected ? "No regular grid detected. Import chart reads existing stitch charts. It cannot turn a photograph into a pattern. For a printed grid, enter the counts and adjust edges in Advanced." :
+      page.edited ? "Manual grid · check the teal lines." : "Grid detected · check the counts for this page.";
   }
   $("page").onchange = load;
   $("skip").onclick = () => {
@@ -499,10 +527,16 @@ function setup(pages, name) {
   $("manual").onclick = () => build(true);
   $("build").onclick = () => build(false);
   async function build(manual) {
-    const invalid=pages.findIndex(a=>!a.skip && (!Object.values(a.grid).every(v=>Number.isSafeInteger(v)&&v>=0) || !a.grid.cols || !a.grid.rows));
-    if (invalid>=0) return alert("Page "+(invalid+1)+": use whole numbers. Counts must be at least 1. In Advanced, edges and offsets must be zero or more.");
-    const unclear=pages.flatMap((a,i)=>!a.skip && (a.uncertain || (!a.detected && !a.edited)) ? [i+1] : []);
-    if (unclear.length && !confirm("Check page(s) "+unclear.join(", ")+". Unmatched pages stack below without overlap. Check the teal grid and positions in Advanced. Continue with these settings?")) return;
+    const invalid=pages.findIndex(a=>!a.skip && dimensions(a).bad);
+    if (invalid>=0) {
+      $("page").value=String(invalid);
+      await load();
+      $("gridLimit").focus();
+      $("gridLimit").scrollIntoView({block:"center"});
+      return;
+    }
+    const unclear=pages.flatMap((a,i)=>!a.skip && (a.uncertain || !a.detected) ? [i+1] : []);
+    if (unclear.length && !confirm("Check page(s) "+unclear.join(", ")+". Only proceed with an existing stitch chart. Check the teal grid and any stacked pages in Advanced. Continue with these settings?")) return;
     let p = fresh($("name").value.trim() || "Untitled chart");
     p.review = {};
     const seen = new Set();
@@ -525,18 +559,8 @@ function setup(pages, name) {
         await img.decode();
         let g = a.grid,
           { left, right, top, bottom, cols, rows, x, y } = g;
-        if (
-          !Object.values(g).every((v) => Number.isInteger(v) && v >= 0) ||
-          right > img.width ||
-          bottom > img.height ||
-          !cols ||
-          !rows ||
-          right - left < cols * 3 ||
-          bottom - top < rows * 3 ||
-          cols + x > 10000 ||
-          rows + y > 10000
-        )
-          throw Error("Check dimensions on page " + (i + 1));
+        const status=dimensions(a);
+        if (status.bad) throw Error("Page "+(i+1)+": "+status.text);
         let ctx = document.createElement("canvas").getContext("2d");
         ctx.canvas.width = img.width;
         ctx.canvas.height = img.height;
@@ -565,6 +589,10 @@ function setup(pages, name) {
         color,
         thumb,
       }));
+      if (!manual) {
+        p.dmc=true;
+        for (const thread of p.threads) thread.ink=thread.color;
+      }
       editor(p);
     } catch (err) {
       alert(err.message);
@@ -601,6 +629,7 @@ function editor(p, practice = false) {
         save,
         paint,
         active: () => active,
+        matches,
         select(id) {
           active = id;
           palette();
@@ -646,6 +675,10 @@ function editor(p, practice = false) {
           },
         });
   if (!practice) journal(p, save);
+  if (p.dmc) {
+    $("dialog").querySelector("p").textContent="Compare the printed symbol with your pattern key. Choose a solid DMC shade, then Apply.";
+    $("hint").insertAdjacentHTML("afterend",'<details id=keyLegend><summary>Symbol legend · DMC</summary><p>Tap an entry to edit. The original printed symbol appears beside its assigned mark. Repeated codes share a symbol. Each button edits its own source group.</p><div id=keyRows></div></details>');
+  }
   if (practice) {
     $("coach").hidden = false;
     $("board").classList.add("practice");
@@ -715,6 +748,19 @@ function editor(p, practice = false) {
         paint();
       };
     });
+    if (p.dmc) {
+      $("keyRows").replaceChildren(...p.threads.map(t=>{
+        const button=document.createElement("button");
+        if(t.thumb) {
+          const img=new Image(32,32);img.src=t.thumb;img.alt="Original symbol";
+          button.append(img);
+        }
+        const s=shade(t.name);
+        button.append(s ? s.symbol+" · "+t.name+" · "+s.label : t.name+" · unmapped");
+        button.onclick=()=>{ $("threads").children[t.id].click(); details(t); };
+        return button;
+      }));
+    }
     $("threads").scrollLeft = pos;
     $("edit").disabled = !active;
   }
@@ -726,9 +772,10 @@ function editor(p, practice = false) {
       img.alt = "Chart symbol";
       $("keySample").append(img);
     }
-    $("fromPdf").hidden = !p.hints?.length;
+    const hints=(p.hints||[]).filter(h=>!p.dmc||shade(h.code));
+    $("fromPdf").hidden = !hints.length;
     $("suggest").replaceChildren(new Option("Choose or type below",""),
-      ...(p.hints || []).map(h => new Option((h.symbol ? h.symbol + " → " : "") + h.code + " · p. " + h.page,h.code)));
+      ...hints.map(h => new Option((h.symbol ? h.symbol + " → " : "") + h.code + " · p. " + h.page,h.code)));
     $("suggest").onchange = () => {
       if ($("suggest").value) $("code").value = $("suggest").value;
     };
@@ -770,8 +817,12 @@ function editor(p, practice = false) {
       palette();
       update();
     };
+    if (p.dmc) picker(t);
     $("dialog").showModal();
     $("apply").onclick = () => {
+      const chosen=p.dmc && shade($("code").value);
+      if(p.dmc && $("code").value.trim() && !chosen)
+        return alert("Choose a listed DMC solid cotton code or leave this symbol unmapped.");
       if (t) {
         const before = {name:t.name, color:t.color, symbol:t.symbol};
         history.push(() => { Object.assign(t,before); palette(); });
@@ -784,6 +835,11 @@ function editor(p, practice = false) {
       t.name = $("code").value.trim() || "Thread " + t.id;
       t.symbol = $("symbol").value.trim();
       t.color = $("color").value;
+      if (p.dmc) {
+        t.name=chosen?.name || "Thread "+t.id;
+        t.symbol=chosen?.symbol || "";
+        t.color=chosen?.color || t.ink || "#697773";
+      }
       active = t.id;
       $("dialog").close();
       palette();
@@ -896,7 +952,7 @@ function editor(p, practice = false) {
         v = ty + y * size,
         t = p.threads[id - 1];
       if (!t) return;
-      ctx.globalAlpha = active && active !== id ? 0.15 : 1;
+      ctx.globalAlpha = active && !matches(active,id) ? 0.15 : 1;
       if (p.overlay) {
         ctx.fillStyle = "#00b96d88";
         ctx.fillRect(u, v, size, size);
@@ -931,7 +987,11 @@ function editor(p, practice = false) {
                     : id === 4
                       ? "◇"
                       : String(id));
-          ctx.strokeText(symbol, u + size / 2, v + size / 2, size * 0.9);
+          if (p.dmc && t.symbol && !done) {
+            const [r,g,b]=[1,3,5].map(i=>parseInt(t.color.slice(i,i+2),16)/255)
+              .map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4);
+            ctx.fillStyle=p.contrast || .2126*r+.7152*g+.0722*b>.179?"#000":"#fff";
+          } else ctx.strokeText(symbol, u + size / 2, v + size / 2, size * 0.9);
           ctx.fillText(symbol, u + size / 2, v + size / 2, size * 0.9);
         }
       }
@@ -989,6 +1049,9 @@ function editor(p, practice = false) {
     e.preventDefault();
     zoom(e.offsetX, e.offsetY, Math.exp(-0.002 * e.deltaY));
   };
+  function matches(i,j) {
+    return i===j || (p.dmc && p.threads[i-1]?.symbol && p.threads[i-1].name===p.threads[j-1]?.name);
+  }
   function change(x, y) {
     if (mode === "Special")
       return special.tap((x - tx) / size, (y - ty) / size, size);
@@ -1018,7 +1081,7 @@ function editor(p, practice = false) {
     }
     if (p.overlay) set(k, id ? 0 : 1, !id);
     else if (mode === "Fix") set(k, active, false);
-    else if (id && (!active || active === id)) {
+    else if (id && (!active || matches(active,id))) {
       if (mode === "Run") {
         let l = x;
         while (
@@ -1057,7 +1120,7 @@ function editor(p, practice = false) {
     if (!cursor) {
       let first;
       for (const k in p.cells) {
-        if (active && p.cells[k] !== active) continue;
+        if (active && !matches(active,p.cells[k])) continue;
         const [x,y] = k.split(",").map(Number);
         if (!desk || desk.within(x,y)) { first = {x,y}; break; }
       }
