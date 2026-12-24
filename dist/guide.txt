@@ -4,7 +4,7 @@ Install while online. On Android open the site in Chrome and choose Install app 
 
 Use Import chart to choose one PDF or multiple images. For best results use sharp, upright charts with evenly spaced full grid lines. Check the page list, including any automatically excluded pages. Exclude covers and legends. Choose Include page to restore a missed grid. Check Columns (X) and Rows (Y) for each page. Count blank squares too. The app estimates the edges, calculates spacing and groups symbols automatically. Advanced · manual correction contains the project name, edges, positions, overlap and manual markers. Stack included resets all included positions to one vertical stack. Check the teal overlay on every page. Edges are measured in pixels from the top left. For horizontal joins use the same Y and increase X by the preceding page width in stitches minus repeated columns. Coordinates start at zero. Overlapping filled cells count once and the last filled symbol wins. Verify against the original before stitching. Reimport to change alignment.
 
-Select a thread to highlight and lock marking to its cells. Swipe sideways through long thread lists. Edit thread to enter a floss code and color from the original key. Tap to mark or unmark. Run finishes contiguous matching symbols in one row. Drag to move and pinch to zoom. Fit recenters. Fix replaces a cell with the selected thread or clears it with All, resetting its progress. Undo reverses up to 200 cell actions until you leave the chart.
+Select a thread to highlight and lock marking to its cells. Swipe sideways through long thread lists. Use Edit thread to match the printed symbol to its DMC number. Tap to mark or unmark. Run finishes contiguous matching symbols in one row. Drag to move and pinch to zoom. Fit recenters. Fix replaces a cell with the selected thread or clears it with All, resetting its progress. Undo reverses up to 200 cell actions until you leave the chart.
 
 Projects save in browser storage. Switching browsers or installing may create separate storage. Export chart or Back up all regularly and before clearing data. Transfer JSON privately and choose Restore backup to add copies. No automatic sync or conflict merging. Backups contain chart data and symbol samples. Keep them private. Avoid editing the same project in multiple tabs.
 
@@ -34,7 +34,9 @@ Thread stash records skeins set aside for this project. Use Edit thread first to
 Preview shows completed squares in your assigned colors and saves a PNG. It does not include printed symbols. Manual overlays support activity tracking only. Backups include all project settings and any cropped images. Keep them private.
 
 MAP YOUR THREAD KEY
-Select a symbol at the top, choose Edit thread and enter the brand and number as printed, for example DMC 310. Choose a color. An optional custom symbol replaces the sample on the chart. Leave it empty to use the original again. Use + Thread to add missing entries. Move stitches reassigns the selected group's full crosses and details to another thread. Undo reverses the move. The empty thread and its assigned skeins remain available. Review any unmapped entries before shopping. Visual recognition does not identify floss numbers, stitches other than full crosses, or the orientation of fractional stitches.
+New recognized charts start with unmapped groups. Select a symbol, then Edit thread. Search by number, reference name or hex color, or choose Browse 489 shades. Try 444 for Lemon Dark or 699 for Green. Check the physical skein and key before Apply. Leave unmapped keeps the original image when available. If a group has colored ink, Suggest from image color offers five approximate screen matches. Ink may have no relation to thread color.
+
+Open Symbol legend below the chart for the original samples beside the assigned marks. DMC 444 uses + and DMC 699 uses −. Most other shades use two letters. Zoom in for detail. Every code has its own stable mark. Two groups assigned the same code display the same mark and highlight together on the grid. To keep corrections reversible, these remain separate source groups for edits, counts, runs, parking and project-specific supplies. Move stitches if you want one group. Older projects keep their previous codes, colors and custom symbol editor. Use + Thread to add missing entries. Move stitches reassigns the selected group's full crosses and details to another thread. Undo reverses the move. The empty thread and its assigned skeins remain available. Review any unmapped entries before shopping. Visual recognition does not identify floss numbers, stitches other than full crosses, or the orientation of fractional stitches.
 
 MANUAL DETAILS
 On an interactive project, select a thread, zoom in and tap Special below the chart. Use the menu above the chart. Details are a separate layer. A full cross stays underneath unless you first select All and clear the square with Fix.
@@ -57,7 +59,7 @@ Back up all includes shared stock. Export chart and Share a copy (if available) 
 Reading a printed key
 Import a PDF including its key. Skip the key page during grid setup. Suggestions from that page are still available. Choose Find unmapped or tap a symbol and Edit thread. Match the printed sample to the original legend. Choose a suggestion, correct the number or color if needed, then Apply. Cancel leaves the name alone. Undo reverses an edit to an existing thread.
 
-Only searchable horizontal PDF text with an explicit DMC or Anchor label and a short code is considered. Separate codes in a table without repeated labels, outlines, scans and unusual fonts may give no suggestions. A single character before a code can appear as a hint. Check against the original every time. The app has no manufacturer catalog or OCR. Suggestions include up to 256 entries and page numbers refer to each source PDF. Older projects still support manual entry.
+New charts offer matching DMC codes from searchable horizontal PDF text with explicit labels. Older charts can retain Anchor suggestions. Separate codes in a table without repeated labels, outlines, scans and unusual fonts may give no suggestions. A single character before a code can appear as a hint. Check against the original every time. There is no OCR. Suggestions include up to 256 entries and page numbers refer to each source PDF. Older projects still support manual entry.
 
 Starting halfway through
 After creating the project choose All or select one thread. Open Chart tools, enter the rectangle under Working area, then scroll to Change full stitches. Choose Already stitched and Review changes. Check the count and rectangle before confirming. Earlier stitches have no date, so they count toward completion without changing today's pace. Finished today dates new marks. Mark unfinished clears marks and dates. To correct an area, select a single thread first and choose Change thread. This keeps completed marks.
@@ -74,3 +76,18 @@ Launch the installed icon online and wait for Ready offline. Try airplane mode b
 
 Deleting a project
 From Projects use Delete project beside its card. Check the name and cancel if unsure. Deletion removes only that local project and its progress. A saved backup stays intact. Back up first if you might want to restore it.
+
+
+MY DMC THREADS
+From Projects choose My DMC threads. Tap a shade to mark one spare skein or enter a quantity such as 0.5 and leave the field. Tap a selected shade again to clear it. Owned only filters the list. These quantities are shared with Shared stash. Do not count reserved skeins twice. Back up all saves the collection. Restore backup adds missing codes and preserves existing local amounts. Export chart alone omits shared supplies.
+
+Use Import a list or file to paste a list or choose a .txt or .csv file up to 100 KB. Enter one code per line. An optional comma and quantity sets an amount, including zero. Example:
+310,2
+BLANC
+01,0.5
+Preview changes shows old and new amounts. The last valid line for a repeated code wins. Invalid lines are skipped. Apply listed quantities changes only those codes. Close without applying to cancel.
+
+This is the 489-shade solid six-strand cotton reference. Screen colors are approximate. No specialty or variegated ranges. Data adapted from ChartAStitch, CC BY 4.0. See PALETTE.txt for sources and coverage.
+
+CHART SIZE
+Import chart is for existing grids. Ordinary photographs need conversion to a pattern first. The crop limit uses rendered pixels divided by three and the remaining space within the 10,000-square axes. A 500 × 500 chart needs at least 1,500 × 1,500 pixels inside the grid, usually more for reliable recognition. Correct the counts or edges, or use clearer chart pages. PDF pages render at 2,600 pixels on the long side and images are capped at 3,000 pixels. A larger file cannot bypass these rendering limits.

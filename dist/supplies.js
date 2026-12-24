@@ -175,3 +175,11 @@ export function inventory(projects) {
   rows();
   dialog.showModal();
 }
+
+export function saveSpareChanges(changes) {
+  const current = stock();
+  for (const [key,n] of changes) current.set(key,n);
+  validateStock([...current]);
+  localStorage.setItem(store, JSON.stringify([...current]));
+  return current;
+}

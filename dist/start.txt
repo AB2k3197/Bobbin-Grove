@@ -16,7 +16,9 @@ Start your own chart
 Choose Import chart and pick a PDF or picture. Check that the teal lines
 match the printed grid. Exclude any cover or color key pages. Choose Create
 project. Compare the symbols with the original chart before you begin.
-Use Edit thread to enter a color or floss number from the key.
+Use Edit thread to match each printed symbol to a DMC code.
+Open Symbol legend below the chart to check your choices.
+Use My DMC threads in Projects to enter or upload spare skeins.
 
 Keep your place
 Real charts save automatically on this device. Choose Projects, then Back up

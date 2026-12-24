@@ -68,3 +68,11 @@ Each project has a separate Delete project control. Confirm the name before dele
 The main grid inputs are Columns and Rows per page. A line projection estimates edges. Pitch follows from the counts and edges. When a clear grid is available, likely non-grid pages are excluded for review. Check every page. Symbol grouping uses local image samples. For adjacent pages we compare exact matching strips from one to twelve squares wide, requiring at least six occupied cells and three symbol groups. We check right and down joins with equal perpendicular dimensions, up to 6,000 cells per page and 18,000 across the preview. Ambiguous matches and unsupported pages use a flagged vertical layout. The check can miss or misplace repeated motifs. Inspect the combined dimensions before creation. Advanced offers overrides in pixels and stitch counts.
 
 Run python import_test.py chromium webkit for synthetic deletion, cancellation, restore, manual adjustment, uncertain matches and joins in both directions. Set GROVE_URL to the local test server including its trailing slash. Generated images and test backups contain synthetic data only.
+
+## DMC core palette
+
+New recognized charts support deliberate DMC mapping with 489 solid six-strand cotton codes. All 489 identifiers were present in the DMC US 117MC-E listing at review. This is the core set, not every product or specialty thread. The chart editor uses original, stable symbols independent of each pattern's imported image samples. Older projects retain their previous editing behavior. The DMC collection shares quantities with the existing stash and full backup.
+
+The separate [palette data and attribution](dist/PALETTE.txt) are adapted from ChartAStitch under CC BY 4.0. The MIT license applies to the app code. See the [user guide](dist/guide.txt) for importing a list and reviewing approximations.
+
+Run node palette_test.mjs for code and symbol uniqueness. Run python dmc_test.py chromium webkit for the collection, invalid rows, mixed legacy and new data, image hints and a synthetic 900 by 1680 no-grid portrait. GROVE_URL selects the root of the build. Use a trailing slash.

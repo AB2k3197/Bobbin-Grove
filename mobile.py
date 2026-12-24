@@ -78,7 +78,12 @@ def run(p,engine):
         expect(g('#hint')).to_contain_text('Row 3 · Column 5')
         for mode,total in [('Run','2 / 33'),('Fix','0 / 32')]:
             t.get_by_text(mode,exact=True).tap()
-            t.touchscreen.tap(x+h,y)
+            # Toolbar interaction can scroll a small viewport. Reacquire the
+            # same chart cell before tapping, independent of system font metrics.
+            a.scroll_into_view_if_needed()
+            current=a.bounding_box()
+            t.touchscreen.tap(round(current['x']+current['width']/2)+h,
+                              round(current['y']+current['height']/2))
             expect(g('#stats')).to_contain_text(total)
             t.get_by_text('Undo',exact=True).tap()
             expect(g('#stats')).to_contain_text('1 / 33')
