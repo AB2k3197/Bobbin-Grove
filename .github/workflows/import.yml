@@ -1,4 +1,4 @@
-name: Publish DMC threads and grid guidance
+name: Publish offline photo generator
 on:
   push:
     branches: [main]
@@ -19,19 +19,19 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test -f DmcThreads.bundle || exit 0
-          rev=c61d507efd7628a0bd37f76f3eeae9062352f2a9
-          git bundle verify DmcThreads.bundle
-          git fetch ./DmcThreads.bundle refs/heads/main
+          test -f PhotoGrid.bundle || exit 0
+          rev=a046f7ec8c7489cf35a1c33148cba66d6a32212a
+          git bundle verify PhotoGrid.bundle
+          git fetch ./PhotoGrid.bundle refs/heads/main
           test "$(git rev-parse FETCH_HEAD)" = "$rev"
           git config user.name 'Bobbin Grove'
           git config user.email dev@example.invalid
           git merge --no-commit --no-ff "$rev"
-          git rm DmcThreads.bundle
+          git rm PhotoGrid.bundle
           git rm --ignore-unmatch .openai/hosting.json
-          git commit -m 'Release DMC palette and crop guidance'
+          git commit -m 'Release photo patterns and full-cell symbols'
           test "$(git rev-parse HEAD:dist)" = "$(git rev-parse "$rev:dist")"
-          pages=$(git commit-tree "$rev:dist" -p origin/gh-pages -m 'Publish DMC threads and grid guidance')
+          pages=$(git commit-tree "$rev:dist" -p origin/gh-pages -m 'Publish offline photo generator')
           git push --atomic origin HEAD:refs/heads/main "$pages:refs/heads/gh-pages"
           echo 'updated=yes' >> "$GITHUB_OUTPUT"
       - name: Request Pages rebuild
