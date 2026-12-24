@@ -1,7 +1,7 @@
 import data from "./shades.js";
 import {stock,saveSpareChanges} from "./supplies.js";
 const el=id=>document.getElementById(id);
-const shades=data.map(([code,label,color,symbol])=>({code,label,color,symbol,name:"DMC "+code}));
+export const shades=data.map(([code,label,color,symbol])=>({code,label,color,symbol,name:"DMC "+code}));
 const byCode=new Map(shades.map(s=>[s.code,s]));
 export function shade(value) {
   let k=value.trim().toUpperCase().replace(/^DMC\s*/,"");
@@ -25,7 +25,7 @@ function matching(query) {
   const exact=shade(q);
   return exact?[exact,...list.filter(s=>s!==exact)]:list;
 }
-function chip(s) {
+export function chip(s) {
   const box=document.createElement("span");
   box.className="shadeChip";
   box.style.background=s.color;
